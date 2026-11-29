@@ -8,12 +8,12 @@ import { VitePWA } from 'vite-plugin-pwa';
 export default defineConfig(({ mode }) => ({
   server: {
     host: "::",
-    port: 5174,
+    port: 5173,
     strictPort: true,
-    // Proxy Netlify functions to the Netlify Dev server during development
+    // Proxy API requests to Flask backend during development
     proxy: {
-      '/.netlify/functions': {
-        target: 'http://localhost:5173',
+      '/api': {
+        target: 'http://localhost:8007',
         changeOrigin: true,
       },
     },

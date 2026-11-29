@@ -1,0 +1,38 @@
+# Azure Developer CLI (azd) configuration for Resonance News
+# Run: azd init && azd up
+
+name: resonance-news
+metadata:
+  template: resonance-news@1.0.0
+
+services:
+  frontend:
+    project: .
+    language: js
+    host: azurecontainerapps
+    docker:
+      path: Dockerfile.frontend
+    env:
+      - name: VITE_API_URL
+        value: ${backend.url}
+    dependsOn:
+      - backend
+
+  backend:
+    project: backend
+    language: python
+    host: azurecontainerapps
+    docker:
+      path: Dockerfile
+    env:
+      - name: REDIS_URL
+        value: ${redis.connectionString}
+      - name: CORS_ORIGINS
+        value: ${frontend.url},http://localhost:5173
+    dependsOn:
+      - redis
+
+  redis:
+    type: redis
+    sku: Basic
+    size: C0

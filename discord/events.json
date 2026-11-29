@@ -1,0 +1,126 @@
+{
+  "server": "The Resonance — Community",
+  "timezone": "Europe/London",
+  "events": [
+    {
+      "name": "Weekly Editorial Meeting",
+      "description": "Newsroom editorial sync — story budget, assignments, and upcoming features. Staff and contributors welcome.",
+      "channel": "staff-voice",
+      "channel_type": "voice",
+      "event_type": "EXTERNAL", 
+      "privacy_level": "GUILD_ONLY",
+      "recurrence": "weekly",
+      "day": "Monday",
+      "time": "10:00",
+      "audience": "Staff, Contributor, Moderator, Admin"
+    },
+    {
+      "name": "Live Podcast Recording",
+      "description": "Resonance podcast live recording session. Subscribers can listen in and submit questions via #podcasts.",
+      "channel": "Recording Booth",
+      "channel_type": "voice",
+      "event_type": "EXTERNAL",
+      "privacy_level": "GUILD_ONLY",
+      "recurrence": "weekly",
+      "day": "Wednesday",
+      "time": "19:00",
+      "audience": "Subscriber, Verified, Staff"
+    },
+    {
+      "name": "Journalist AMA",
+      "description": "Ask Me Anything with a Resonance journalist. Subscriber-only Q&A session.",
+      "channel": "ama-sessions",
+      "channel_type": "text",
+      "event_type": "EXTERNAL",
+      "privacy_level": "GUILD_ONLY",
+      "recurrence": "monthly",
+      "day": "First Friday",
+      "time": "18:00",
+      "audience": "Subscriber"
+    },
+    {
+      "name": "Breaking News Drill",
+      "description": "Quarterly breaking-news verification exercise for staff and contributors. Practice source verification under time pressure.",
+      "channel": "breaking-news",
+      "channel_type": "text",
+      "event_type": "EXTERNAL",
+      "privacy_level": "GUILD_ONLY",
+      "recurrence": "quarterly",
+      "day": "First Monday of quarter",
+      "time": "14:00",
+      "audience": "Staff, Contributor, Moderator"
+    },
+    {
+      "name": "Community Listening Party",
+      "description": "Group listening to the latest Resonance audio documentary. Open to all verified members.",
+      "channel": "Listening Party",
+      "channel_type": "voice",
+      "event_type": "EXTERNAL",
+      "privacy_level": "GUILD_ONLY",
+      "recurrence": "monthly",
+      "day": "Last Saturday",
+      "time": "20:00",
+      "audience": "Verified, Subscriber, Staff"
+    },
+    {
+      "name": "Contributor Pitch Review",
+      "description": "Live pitch review session — contributors present story ideas to editors for feedback and commissioning.",
+      "channel": "contributor-voice",
+      "channel_type": "voice",
+      "event_type": "EXTERNAL",
+      "privacy_level": "GUILD_ONLY",
+      "recurrence": "biweekly",
+      "day": "Tuesday",
+      "time": "17:00",
+      "audience": "Contributor, Staff, Moderator"
+    },
+    {
+      "name": "Source Security Briefing",
+      "description": "Internal briefing on secure communication practices for staff handling confidential sources.",
+      "channel": "source-coordination",
+      "channel_type": "text",
+      "event_type": "EXTERNAL",
+      "privacy_level": "GUILD_ONLY",
+      "recurrence": "quarterly",
+      "day": "First Thursday of quarter",
+      "time": "11:00",
+      "audience": "Staff, Admin"
+    },
+    {
+      "name": "Monthly Subscriber Hangout",
+      "description": "Voice hangout with the Editor-in-Chief and newsroom team. Subscriber-only.",
+      "channel": "subscriber-voice",
+      "channel_type": "voice",
+      "event_type": "EXTERNAL",
+      "privacy_level": "GUILD_ONLY",
+      "recurrence": "monthly",
+      "day": "Third Thursday",
+      "time": "19:30",
+      "audience": "Subscriber"
+    },
+    {
+      "name": "Newsroom Town Hall",
+      "description": "All-hands community town hall — editorial direction, Q&A, and open feedback. Open to verified members.",
+      "channel": "Newsroom Lounge",
+      "channel_type": "voice",
+      "event_type": "EXTERNAL",
+      "privacy_level": "GUILD_ONLY",
+      "recurrence": "quarterly",
+      "day": "Last Friday of quarter",
+      "time": "18:00",
+      "audience": "Verified, Subscriber, Contributor, Staff"
+    },
+    {
+      "name": "Election Night Live",
+      "description": "Live election results discussion and fact-checking. Staff-led coverage thread in #politics.",
+      "channel": "politics",
+      "channel_type": "text",
+      "event_type": "EXTERNAL",
+      "privacy_level": "GUILD_ONLY",
+      "recurrence": "as_needed",
+      "day": "Election night",
+      "time": "22:00",
+      "audience": "Verified, Staff, Moderator"
+    }
+  ]
+}

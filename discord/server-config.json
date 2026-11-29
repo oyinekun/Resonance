@@ -1,0 +1,358 @@
+{
+  "server": {
+    "name": "The Resonance — Community",
+    "description": "Official community server for The Resonance newsroom. Discussion funnels organized by reader demographic and contributor type.",
+    "region": "eu-west",
+    "verificationLevel": "MEDIUM",
+    "explicitContentFilter": "DISABLE_MEMBERS_WITHOUT_ROLES",
+    "defaultNotifications": "MENTIONS",
+    "systemChannelMessages": true,
+    "demographics": [
+      "Casual Reader",
+      "Subscriber / Paid Member",
+      "Contributor / Freelance Journalist",
+      "Newsroom Staff",
+      "Moderator / Admin",
+      "Source / Whistleblower",
+      "Event Attendee"
+    ]
+  },
+  "roles": [
+    {
+      "name": "@everyone",
+      "color": null,
+      "hoist": false,
+      "mentionable": false,
+      "permissions": ["ReadMessages", "SendMessages", "ReadMessageHistory", "Connect", "Speak", "UseExternalEmojis", "AddReactions", "ChangeNickname"],
+      "default": true,
+      "demographic": "Unverified / Landing"
+    },
+    {
+      "name": "Verified",
+      "color": "#4F46E5",
+      "hoist": false,
+      "mentionable": false,
+      "permissions": ["ReadMessages", "SendMessages", "ReadMessageHistory", "Connect", "Speak", "UseExternalEmojis", "AddReactions", "ChangeNickname", "SendTTSMessages"],
+      "default": false,
+      "demographic": "All verified members",
+      "description": "Passed the ✅ verification gate. Baseline access to public channels."
+    },
+    {
+      "name": "Subscriber",
+      "color": "#059669",
+      "hoist": true,
+      "mentionable": false,
+      "permissions": ["ReadMessages", "SendMessages", "ReadMessageHistory", "Connect", "Speak", "UseExternalEmojis", "AddReactions", "ChangeNickname", "SendTTSMessages", "AttachFiles", "EmbedLinks"],
+      "default": false,
+      "demographic": "Paid newsletter/subscriber tier",
+      "description": "Paid supporters. Unlocks subscriber-only voice rooms and journalist AMAs."
+    },
+    {
+      "name": "Contributor",
+      "color": "#7C3AED",
+      "hoist": true,
+      "mentionable": false,
+      "permissions": ["ReadMessages", "SendMessages", "ReadMessageHistory", "Connect", "Speak", "UseExternalEmojis", "AddReactions", "ChangeNickname", "AttachFiles", "EmbedLinks", "MentionEveryone"],
+      "default": false,
+      "demographic": "Freelance journalists and regular contributors",
+      "description": "Pitch desk access and contributor coordination."
+    },
+    {
+      "name": "Staff",
+      "color": "#DC2626",
+      "hoist": true,
+      "mentionable": false,
+      "permissions": ["ReadMessages", "SendMessages", "ReadMessageHistory", "Connect", "Speak", "UseExternalEmojis", "AddReactions", "ChangeNickname", "AttachFiles", "EmbedLinks", "MentionEveryone", "ManageMessages", "KickMembers", "BanMembers", "TimeoutMembers", "ManageNicknames"],
+      "default": false,
+      "demographic": "Resonance newsroom staff",
+      "description": "Full staff access including staff-only coordination channels."
+    },
+    {
+      "name": "Moderator",
+      "color": "#0891B2",
+      "hoist": true,
+      "mentionable": true,
+      "permissions": ["ReadMessages", "SendMessages", "ReadMessageHistory", "Connect", "Speak", "UseExternalEmojis", "AddReactions", "ChangeNickname", "AttachFiles", "EmbedLinks", "MentionEveryone", "ManageMessages", "KickMembers", "BanMembers", "TimeoutMembers", "ManageNicknames", "ManageRoles"],
+      "default": false,
+      "demographic": "Community moderators",
+      "description": "Moderation tools and mod-logs access."
+    },
+    {
+      "name": "Admin",
+      "color": "#991B1B",
+      "hoist": true,
+      "mentionable": true,
+      "permissions": ["Administrator"],
+      "default": false,
+      "demographic": "Server administrators",
+      "description": "Full server control."
+    },
+    {
+      "name": "Muted",
+      "color": "#6B7280",
+      "hoist": false,
+      "mentionable": false,
+      "permissions": ["ReadMessages", "ReadMessageHistory"],
+      "default": false,
+      "demographic": "Restricted members",
+      "description": "Temporarily muted — read-only."
+    },
+    {
+      "name": "News Bot",
+      "color": "#374151",
+      "hoist": true,
+      "mentionable": false,
+      "permissions": ["ReadMessages", "SendMessages", "ReadMessageHistory", "Connect", "Speak", "UseExternalEmojis", "AddReactions", "EmbedLinks", "AttachFiles"],
+      "default": false,
+      "demographic": "Automation",
+      "description": "Automated news posting bot."
+    },
+    {
+      "name": "Source-Safe",
+      "color": "#111827",
+      "hoist": false,
+      "mentionable": false,
+      "permissions": ["ReadMessages", "SendMessages", "ReadMessageHistory"],
+      "default": false,
+      "demographic": "Confidential sources",
+      "description": "Vetted confidential sources. Access to secure drop channel only."
+    }
+  ],
+  "categories": [
+    {
+      "name": "📰 · WELCOME & VERIFICATION",
+      "position": 1,
+      "demographic": "Everyone (landing)",
+      "funnel": "Entry point. New members verify here before accessing anything else.",
+      "channels": [
+        { "name": "rules-and-info", "type": "text", "topic": "Server rules, demographic role guide, and how to navigate the funnels.", "nsfw": false, "slowmode": 0, "access": "@everyone" },
+        { "name": "verify", "type": "text", "topic": "Verification gateway. React ✅ to confirm rules and unlock the community.", "nsfw": false, "slowmode": 0, "access": "@everyone" },
+        { "name": "announcements", "type": "text", "topic": "Official Resonance announcements — new issues, editorial shifts, events. Staff only.", "nsfw": false, "slowmode": 0, "access": "Staff, Admin" },
+        { "name": "welcome", "type": "text", "topic": "Introduce yourself and say hi to the community.", "nsfw": false, "slowmode": 5, "access": "Verified" }
+      ]
+    },
+    {
+      "name": "🗞️ · PUBLIC NEWSROOM",
+      "position": 2,
+      "demographic": "Casual Readers + Verified members",
+      "funnel": "General discussion, breaking news tips, letters to the editor. The main public square.",
+      "channels": [
+        { "name": "general-discussion", "type": "text", "topic": "General chat about today's stories and the news cycle.", "nsfw": false, "slowmode": 0, "access": "Verified" },
+        { "name": "breaking-news", "type": "text", "topic": "Breaking-news tips and verification. No speculation without sources.", "nsfw": false, "slowmode": 10, "access": "Verified" },
+        { "name": "letters-to-editor", "type": "text", "topic": "Reader feedback, corrections, and letters to the editor.", "nsfw": false, "slowmode": 5, "access": "Verified" },
+        { "name": "fact-check", "type": "text", "topic": "Community fact-checking and correction requests.", "nsfw": false, "slowmode": 0, "access": "Verified" }
+      ]
+    },
+    {
+      "name": "🎙️ · MEDIA & MULTIMEDIA",
+      "position": 3,
+      "demographic": "All verified members",
+      "funnel": "Discussion around Resonance video, podcasts, and photography.",
+      "channels": [
+        { "name": "videos", "type": "text", "topic": "Video documentaries and visual investigations.", "nsfw": false, "slowmode": 0, "access": "Verified" },
+        { "name": "podcasts", "type": "text", "topic": "Podcast episodes and audio storytelling.", "nsfw": false, "slowmode": 0, "access": "Verified" },
+        { "name": "photography", "type": "text", "topic": "Photojournalism and photo essays.", "nsfw": false, "slowmode": 0, "access": "Verified" }
+      ]
+    },
+    {
+      "name": "📚 · BEATS (Topic Channels)",
+      "position": 4,
+      "demographic": "Readers interested in specific beats",
+      "funnel": "Topic-specific discussion funnels. Members self-assign beat roles for notifications.",
+      "channels": [
+        { "name": "politics", "type": "text", "topic": "Politics and policy coverage.", "nsfw": false, "slowmode": 0, "access": "Verified" },
+        { "name": "business", "type": "text", "topic": "Business, money, and markets.", "nsfw": false, "slowmode": 0, "access": "Verified" },
+        { "name": "culture", "type": "text", "topic": "Arts, film, television, and culture.", "nsfw": false, "slowmode": 0, "access": "Verified" },
+        { "name": "sport", "type": "text", "topic": "Sports coverage and discussion.", "nsfw": false, "slowmode": 0, "access": "Verified" },
+        { "name": "travel", "type": "text", "topic": "Travel writing and destination features.", "nsfw": false, "slowmode": 0, "access": "Verified" },
+        { "name": "climate", "type": "text", "topic": "Environment and climate reporting.", "nsfw": false, "slowmode": 0, "access": "Verified" }
+      ]
+    },
+    {
+      "name": "💎 · SUBSCRIBER LOUNGE",
+      "position": 5,
+      "demographic": "Paid Subscribers",
+      "funnel": "Paid-member exclusive. Behind-the-scenes, journalist AMAs, early story drafts, subscriber voice rooms.",
+      "channels": [
+        { "name": "subscriber-chat", "type": "text", "topic": "Subscriber-only community chat.", "nsfw": false, "slowmode": 0, "access": "Subscriber" },
+        { "name": "ama-sessions", "type": "text", "topic": "Live journalist AMAs (Ask Me Anything). Subscriber only.", "nsfw": false, "slowmode": 0, "access": "Subscriber" },
+        { "name": "early-drafts", "type": "text", "topic": "Early story drafts and behind-the-scenes previews.", "nsfw": false, "slowmode": 0, "access": "Subscriber" },
+        { "name": "subscriber-voice", "type": "voice", "topic": "Subscriber voice hangout.", "nsfw": false, "bitrate": 96000, "userLimit": 20, "access": "Subscriber" }
+      ]
+    },
+    {
+      "name": "✍️ · CONTRIBUTOR DESK",
+      "position": 6,
+      "demographic": "Contributors / Freelance Journalists",
+      "funnel": "Pitch desk, assignment coordination, editor feedback. Contributors apply for the Contributor role.",
+      "channels": [
+        { "name": "pitch-desk", "type": "text", "topic": "Story pitches and commissioning discussions.", "nsfw": false, "slowmode": 0, "access": "Contributor, Staff, Admin" },
+        { "name": "assignments", "type": "text", "topic": "Open assignments and editorial briefs.", "nsfw": false, "slowmode": 0, "access": "Contributor, Staff, Admin" },
+        { "name": "editor-feedback", "type": "text", "topic": "Editor feedback on drafts and pitches.", "nsfw": false, "slowmode": 0, "access": "Contributor, Staff, Admin" },
+        { "name": "contributor-voice", "type": "voice", "topic": "Contributor sync and editorial meetings.", "nsfw": false, "bitrate": 96000, "userLimit": 15, "access": "Contributor, Staff, Admin" }
+      ]
+    },
+    {
+      "name": "🔒 · SOURCES & TIPS (Secure)",
+      "position": 7,
+      "demographic": "Confidential Sources / Whistleblowers",
+      "funnel": "Secure, vetted channel for sources to contact journalists. Role granted by staff after vetting.",
+      "channels": [
+        { "name": "secure-drop", "type": "text", "topic": "Confidential tip submissions. Vetted sources only.", "nsfw": false, "slowmode": 0, "access": "Source-Safe, Staff, Admin" },
+        { "name": "source-coordination", "type": "text", "topic": "Source-journalist coordination. Staff only.", "nsfw": false, "slowmode": 0, "access": "Staff, Admin" }
+      ]
+    },
+    {
+      "name": "💬 · VOICE HANGOUTS",
+      "position": 8,
+      "demographic": "All verified members",
+      "funnel": "Public voice rooms for casual and scheduled voice chat.",
+      "channels": [
+        { "name": "Newsroom Lounge", "type": "voice", "topic": "Open voice chat for the community.", "nsfw": false, "bitrate": 64000, "userLimit": 0, "access": "Verified" },
+        { "name": "Listening Party", "type": "voice", "topic": "Group listening to Resonance podcasts/audio.", "nsfw": false, "bitrate": 64000, "userLimit": 30 },
+        { "name": "Recording Booth", "type": "voice", "topic": "Podcast and audio recording sessions.", "nsfw": false, "bitrate": 128000, "userLimit": 5 }
+      ]
+    },
+    {
+      "name": "🛠️ · STAFF ONLY",
+      "position": 9,
+      "demographic": "Staff / Moderators / Admins",
+      "funnel": "Internal newsroom coordination, moderation logs, bot administration. Locked to non-staff.",
+      "channels": [
+        { "name": "staff-coordination", "type": "text", "topic": "Internal newsroom coordination. Staff role required.", "nsfw": false, "slowmode": 0, "access": "Staff, Moderator, Admin" },
+        { "name": "moderation-logs", "type": "text", "topic": "Moderation action logs. Mods and admins only.", "nsfw": false, "slowmode": 0, "access": "Moderator, Admin" },
+        { "name": "bot-commands", "type": "text", "topic": "Bot command testing and administration.", "nsfw": false, "slowmode": 0, "access": "Staff, Moderator, Admin" },
+        { "name": "staff-voice", "type": "voice", "topic": "Private staff voice channel.", "nsfw": false, "bitrate": 96000, "userLimit": 10, "access": "Staff, Moderator, Admin" }
+      ]
+    },
+    {
+      "name": "🎪 · EVENTS",
+      "position": 10,
+      "demographic": "Event Attendees",
+      "funnel": "Live events, conference meetups, launch parties. Role assigned per-event.",
+      "channels": [
+        { "name": "event-announcements", "type": "text", "topic": "Upcoming Resonance events and meetups.", "nsfw": false, "slowmode": 0, "access": "Verified" },
+        { "name": "event-chat", "type": "text", "topic": "Live chat during events.", "nsfw": false, "slowmode": 0, "access": "Verified" },
+        { "name": "event-voice", "type": "voice", "topic": "Event voice room.", "nsfw": false, "bitrate": 96000, "userLimit": 50, "access": "Verified" }
+      ]
+    }
+  ],
+  "channelOverrides": [
+    {
+      "channel": "verify",
+      "overwrites": [
+        { "role": "@everyone", "allow": ["ReadMessages", "SendMessages"], "deny": [] },
+        { "role": "Verified", "deny": ["ReadMessages"] }
+      ]
+    },
+    {
+      "channel": "announcements",
+      "overwrites": [
+        { "role": "@everyone", "allow": ["ReadMessages"], "deny": ["SendMessages"] },
+        { "role": "Staff", "allow": ["SendMessages"] },
+        { "role": "Admin", "allow": ["SendMessages"] }
+      ]
+    },
+    {
+      "category": "STAFF ONLY",
+      "overwrites": [
+        { "role": "@everyone", "deny": ["ReadMessages", "SendMessages", "Connect"] },
+        { "role": "Staff", "allow": ["ReadMessages", "SendMessages", "Connect", "Speak"] },
+        { "role": "Moderator", "allow": ["ReadMessages", "SendMessages", "Connect", "Speak"] },
+        { "role": "Admin", "allow": ["ReadMessages", "SendMessages", "Connect", "Speak"] }
+      ]
+    },
+    {
+      "category": "SOURCES & TIPS (SECURE)",
+      "overwrites": [
+        { "role": "@everyone", "deny": ["ReadMessages", "SendMessages"] },
+        { "role": "Source-Safe", "allow": ["ReadMessages", "SendMessages"] },
+        { "role": "Staff", "allow": ["ReadMessages", "SendMessages"] },
+        { "role": "Admin", "allow": ["ReadMessages", "SendMessages"] }
+      ]
+    },
+    {
+      "channel": "pitch-desk",
+      "overwrites": [
+        { "role": "@everyone", "allow": ["ReadMessages"], "deny": ["SendMessages"] },
+        { "role": "Contributor", "allow": ["SendMessages"] },
+        { "role": "Staff", "allow": ["SendMessages"] },
+        { "role": "Admin", "allow": ["SendMessages"] }
+      ]
+    },
+    {
+      "channel": "breaking-news",
+      "overwrites": [
+        { "role": "Muted", "deny": ["SendMessages"] }
+      ]
+    }
+  ],
+  "demographicFunnels": {
+    "Casual Reader": {
+      "path": "verify → general-discussion → beats (self-assign) → media",
+      "roles": ["Verified"],
+      "activities": ["Read announcements", "Discuss stories", "React to polls", "Join voice lounges"]
+    },
+    "Subscriber / Paid Member": {
+      "path": "verify → Subscriber role → subscriber-chat → ama-sessions → early-drafts → subscriber-voice",
+      "roles": ["Verified", "Subscriber"],
+      "activities": ["AMAs with journalists", "Early draft previews", "Subscriber voice hangouts", "Subscriber-only chat"]
+    },
+    "Contributor / Freelance Journalist": {
+      "path": "verify → apply → Contributor role → pitch-desk → assignments → editor-feedback → contributor-voice",
+      "roles": ["Verified", "Contributor"],
+      "activities": ["Submit pitches", "Pick up assignments", "Get editor feedback", "Contributor sync calls"]
+    },
+    "Newsroom Staff": {
+      "path": "verify → Staff role → staff-coordination → moderation-logs → staff-voice → bot-commands",
+      "roles": ["Verified", "Staff"],
+      "activities": ["Newsroom coordination", "Editorial meetings", "Bot administration", "Internal announcements"]
+    },
+    "Moderator / Admin": {
+      "path": "verify → Moderator/Admin role → moderation-logs → staff-coordination → staff-voice",
+      "roles": ["Verified", "Moderator", "Admin"],
+      "activities": ["Moderation actions", "Review logs", "Server administration"]
+    },
+    "Source / Whistleblower": {
+      "path": "contact staff → vetted → Source-Safe role → secure-drop",
+      "roles": ["Source-Safe"],
+      "activities": ["Submit confidential tips", "Coordinate with journalists (secure)"]
+    },
+    "Event Attendee": {
+      "path": "verify → event role (per event) → event-announcements → event-chat → event-voice",
+      "roles": ["Verified", "Event role"],
+      "activities": ["Event announcements", "Live event chat", "Event voice room"]
+    }
+  },
+  "selfAssignableRoles": [
+    { "name": "Politics", "emoji": "🏛️", "channel": "politics" },
+    { "name": "Business", "emoji": "💼", "channel": "business" },
+    { "name": "Culture", "emoji": "🎭", "channel": "culture" },
+    { "name": "Sport", "emoji": "⚽", "channel": "sport" },
+    { "name": "Travel", "emoji": "✈️", "channel": "travel" },
+    { "name": "Climate", "emoji": "🌍", "channel": "climate" }
+  ],
+  "autoModeration": {
+    "keywordFilters": [
+      { "pattern": "discord.gg/", "action": "BLOCK_MESSAGE", "reason": "No external server invites" },
+      { "pattern": "@everyone", "action": "ALERT", "reason": "Mass mentions require role" },
+      { "pattern": "@here", "action": "ALERT", "reason": "Mass mentions require role" }
+    ],
+    "spamProtection": {
+      "maxMessages": 5,
+      "intervalSeconds": 5,
+      "action": "TIMEOUT",
+      "durationMinutes": 10
+    },
+    "mentionSpam": {
+      "maxMentions": 5,
+      "action": "BLOCK_MESSAGE"
+    }
+  },
+  "verification": {
+    "level": "MEDIUM",
+    "method": "REACT_TO_VERIFY",
+    "requiredRole": "Verified",
+    "message": "React with ✅ to verify your account and access The Resonance community."
+  }
+}

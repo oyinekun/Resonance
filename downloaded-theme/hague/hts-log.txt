@@ -1,0 +1,51 @@
+HTTrack3.50-3 launched on Sun, 29 Nov 2026 18:42:48 at https://fox.heronwp.com/hague/ -* +*hague* +*wp-content* +*landing*
+(httrack https://fox.heronwp.com/hague/ -O hague -r7 -n -c4 -T60 -R3 -F "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36" -* +*hague* +*wp-content* +*landing* )
+
+Information, Warnings and Errors reported for this mirror:
+note:	the hts-log.txt file, and hts-cache folder, may contain sensitive information,
+	such as username/password authentication for websites mirrored in this project
+	do not share these files/folders if you want these information to remain private
+
+18:43:49	Error: 	"Forbidden" (403) at link https://fox.heronwp.com/hague/xmlrpc.php?rsd (from https://fox.heronwp.com/hague/)
+18:43:58	Warning: 	Over-long header dropped for https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Ftonight-what-heights-well-hit-on-with-the-show-this-is-it%2F
+18:43:59	Warning: 	Over-long header dropped for https://www.linkedin.com/shareArticle?mini=true&url=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Ftonight-what-heights-well-hit-on-with-the-show-this-is-it%2F&title=Tonight+what+heights+we%E2%80%99ll+hit%2C+on+with+the+show+this+is+it
+18:44:25	Warning: 	Over-long header dropped for https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Fmy-name-is-rhoda-morgenstern%2F
+18:44:26	Warning: 	Over-long header dropped for https://www.linkedin.com/shareArticle?mini=true&url=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Fmy-name-is-rhoda-morgenstern%2F&title=My+name+is+Rhoda+Morgenstern
+18:44:37	Warning: 	Over-long header dropped for https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Fif-anyone-fights-anyone-of-us-hes-gotta-fight-with-me%2F
+18:44:39	Warning: 	Over-long header dropped for https://www.linkedin.com/shareArticle?mini=true&url=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Fif-anyone-fights-anyone-of-us-hes-gotta-fight-with-me%2F&title=We+vote+for+our+rights
+18:44:53	Warning: 	Over-long header dropped for https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Fmy-entrance-exam-was-on-a-book-of-matches%2F
+18:45:54	Warning: 	Over-long header dropped for https://www.linkedin.com/shareArticle?mini=true&url=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Fmy-entrance-exam-was-on-a-book-of-matches%2F&title=My+entrance+exam+was+on+a+book+of+matches
+18:46:01	Warning: 	Over-long header dropped for https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Fim-a-high-school-graduate%2F
+18:46:02	Warning: 	Over-long header dropped for https://www.linkedin.com/shareArticle?mini=true&url=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Fim-a-high-school-graduate%2F&title=I%E2%80%99m+a+high+school+graduate
+18:46:06	Warning: 	Over-long header dropped for https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Fbronx-new-york-in-the-pandemic%2F
+18:46:07	Warning: 	Over-long header dropped for https://www.linkedin.com/shareArticle?mini=true&url=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Fbronx-new-york-in-the-pandemic%2F&title=Hero-Half+Post+Example
+18:46:07	Warning: 	Over-long header dropped for https://www.linkedin.com/shareArticle?mini=true&url=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Fbronx-new-york-in-the-pandemic%2F&title=Hero-Half+Post+Example
+18:46:16	Warning: 	Over-long header dropped for https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Fi-went-to-art-school%2F
+18:46:18	Warning: 	Over-long header dropped for https://www.linkedin.com/shareArticle?mini=true&url=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Fi-went-to-art-school%2F&title=Last+Trip+to+Pakistan
+18:46:23	Warning: 	Over-long header dropped for https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Fbeing-evil-has-a-price-2%2F
+18:46:24	Warning: 	Over-long header dropped for https://www.linkedin.com/shareArticle?mini=true&url=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Fbeing-evil-has-a-price-2%2F&title=Post+Gallery+%E2%80%93+Carousel
+18:46:52	Warning: 	Over-long header dropped for https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Five-got-a-nasty-reputation%2F
+18:46:54	Warning: 	Over-long header dropped for https://www.linkedin.com/shareArticle?mini=true&url=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Five-got-a-nasty-reputation%2F&title=Post+Gallery+%E2%80%93+Grid
+18:47:01	Warning: 	Over-long header dropped for https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Fwere-not-a-one-to-saddle-up-and-run-bonanza%2F
+18:48:02	Warning: 	Over-long header dropped for https://www.linkedin.com/shareArticle?mini=true&url=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Fwere-not-a-one-to-saddle-up-and-run-bonanza%2F&title=Post+Gallery+%E2%80%93+Slider
+18:48:18	Warning: 	Over-long header dropped for https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Five-always-felt-responsible-for-world-war-ii%2F
+18:48:19	Warning: 	Over-long header dropped for https://www.linkedin.com/shareArticle?mini=true&url=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Five-always-felt-responsible-for-world-war-ii%2F&title=Helping+to+Protect+the+Okavango+Basin
+18:48:21	Warning: 	Over-long header dropped for https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Fbeing-evil-has-a-price%2F
+18:48:22	Warning: 	Over-long header dropped for https://www.linkedin.com/shareArticle?mini=true&url=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Fbeing-evil-has-a-price%2F&title=Spotify+PodCast+Post
+18:48:27	Warning: 	Over-long header dropped for https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Fcause-being-evil-has-a-price%2F
+18:48:29	Warning: 	Over-long header dropped for https://www.linkedin.com/shareArticle?mini=true&url=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Fcause-being-evil-has-a-price%2F&title=Sponsored+Post
+18:48:47	Warning: 	Over-long header dropped for https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Fthis-is-my-2024-unwrapped%2F
+18:48:48	Warning: 	Over-long header dropped for https://www.linkedin.com/shareArticle?mini=true&url=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Fthis-is-my-2024-unwrapped%2F&title=This+is+my+2024+unwrapped
+18:48:53	Warning: 	Over-long header dropped for https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Frebel-wilson-weds-ramona-agruma-in-sydney-and-this-time-its-for-real%2F
+18:49:54	Warning: 	Over-long header dropped for https://www.linkedin.com/shareArticle?mini=true&url=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Frebel-wilson-weds-ramona-agruma-in-sydney-and-this-time-its-for-real%2F&title=Rebel+Wilson+weds+Ramona+Agruma+in+Sydney+%E2%80%93+and+this+time+it%E2%80%99s+for+real
+18:49:56	Warning: 	Over-long header dropped for https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Fi-decided-to-move-out-of-the-house-when-i-was-twenty-four%2F
+18:49:58	Warning: 	Over-long header dropped for https://www.linkedin.com/shareArticle?mini=true&url=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Fi-decided-to-move-out-of-the-house-when-i-was-twenty-four%2F&title=I+decided+to+move+out+of+the+house
+18:49:59	Warning: 	Over-long header dropped for https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Fnew-york-this-is-your-last-chance%2F
+18:50:01	Warning: 	Over-long header dropped for https://www.linkedin.com/shareArticle?mini=true&url=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Fnew-york-this-is-your-last-chance%2F&title=New+York%2C+this+is+your+last+chance
+18:50:11	Warning: 	Over-long header dropped for https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Fthe-first-thing-i-remember-liking-that-liked-me-back-was-food%2F
+18:50:13	Warning: 	Over-long header dropped for https://www.linkedin.com/shareArticle?mini=true&url=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Fthe-first-thing-i-remember-liking-that-liked-me-back-was-food%2F&title=The+first+thing+I+remember+liking+that+liked+me+back+was+food
+18:50:20	Warning: 	Over-long header dropped for https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Fimpossible-things-will-happen-that-the-worlds-never-seen-before%2F
+18:50:21	Warning: 	Over-long header dropped for https://www.linkedin.com/shareArticle?mini=true&url=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Fimpossible-things-will-happen-that-the-worlds-never-seen-before%2F&title=When+you+tell+them+the+truth
+18:50:26	Warning: 	Over-long header dropped for https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Fwe-got-a-right-to-pick-a-little-fight-bonanza%2F
+18:50:27	Warning: 	Over-long header dropped for https://www.linkedin.com/shareArticle?mini=true&url=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Fwe-got-a-right-to-pick-a-little-fight-bonanza%2F&title=Welcome+To+The+Finest+WordPress+Theme+For+Writers
+18:50:39	Warning: 	Over-long header dropped for https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Ffox.heronwp.com%2Fhague%2Fan-old-man-telling-me-about-wars%2F
