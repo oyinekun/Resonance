@@ -1,0 +1,8 @@
+Mirror in progress since Sun, 29 Nov 2026 18:42:48 .. please wait!
+httrack https://fox.heronwp.com/hague/ -O hague -r7 -n -c4 -T60 -R3 -F "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36" -* +*hague* +*wp-content* +*landing* 
+To pause the engine: create an empty file named 'hts-stop.lock' (an earlier run's copy is ignored, so create it again)
+To stop it and keep the mirror: create an empty file named 'hts-abort.lock' (an earlier run's copy is ignored, so create it again)
+PID=83060
+UID=501
+GID=501
+START=1795977768

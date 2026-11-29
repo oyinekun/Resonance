@@ -1,0 +1,40 @@
+# HTTrack Website Copier Cookie File
+# This file format is compatible with Netscape cookies
+.api.whatsapp.com	TRUE	/send	FALSE	1999999999	wa_ul	c913584f-9de3-4a92-bb4b-60f8809c03da
+preview.themeforest.net	TRUE	/	FALSE	1999999999	__cf_bm	jNJfqcPB4dg_RGG4_kDrWTHch6PdToS6WRjB076gmoE-1795969336.669754-1.0.1.1-FC5YVxqDhLDsXCYXPGe01c6IYEnRcaNfkRv3EfaFHe5zsEjF_JQTdCcZNVWr.vtMspRgrk28cQ5EPDmgvg2fpTeuxjiJ6RdH6b8dBCZ0Ph0nJz6tIVIiLuplKelzV5pN
+themeforest.net	TRUE	/	FALSE	1999999999	SameSite	None
+.www.linkedin.com	TRUE	/	FALSE	1999999999	JSESSIONID	ajax:6738378905903543877
+linkedin.com	TRUE	/	FALSE	1999999999	lang	v=2&lang=en-us
+.linkedin.com	TRUE	/	FALSE	1999999999	lidc	b=TGST03:s=T:r=T:a=T:p=T:g=3831:u=1:x=1:i=1795976599:t=1796062999:v=2:sig=AQH0MeOmdY6_DECYIFUCspG60cJ43Mkf"
+www.linkedin.com	TRUE	/	FALSE	1999999999	__cf_bm	LsIanDHS9ZLYehPrObAhbfoAyOCyzPOPEp31E2OLLXg-1795976599.245859-1.0.1.1-CoBW7Ola85mgmk.quOd1BBgEN6t9mH4vUn6m17qt2BQ9O_fIRX8y3zg_kmYeSjwxu8tK6HsmQkNMZLVBAg43iJTiIiubK_a1drx.GJb79kRHLp2FS9avo.JOIgW.GrTY
+.reddit.com	TRUE	/	FALSE	1999999999	csrf_token	e1a776cde22c4c5f2ff74bd63b78b750
+.reddit.com	TRUE	/	FALSE	1999999999	csv	2
+reddit.com	TRUE	/	FALSE	1999999999	edgebucket	HlqRWOoISSiQ6unO0D
+.reddit.com	TRUE	/	FALSE	1999999999	loid	000000002s0amxbifo.2.1795976600849.Z0FBQUFBQnJERzJZd21Hc0hPTE5icWFmMUdoMWtJZ1JvSTFJZlgyZTV0Z2gxRVNQX0xuWWlwWGJaeF8tYkVQR0dqdW1pUUl0djFRNFJQRjJSblEtWE81UHNmRmZGOU5DTEFIUFJ3ZHBGYTVHUnpxZnh5eHhuWk5IcDF0d2tWamg2dWM4QmRSNGx1WVE
+www.reddit.com	TRUE	/	FALSE	1999999999	samesite	none
+.reddit.com	TRUE	/	FALSE	1999999999	session_tracker	rjeiedlljkcjlpgldn.0.1795976738098.Z0FBQUFBQnJERzRpTGVBU2ZIUTdhUEJCZ2RSVjJ1OFF0d1E4UnlENDFVckFwanRmN2tJU3RkTW5XbkxoNlJ2RVBwSWZLWWthY1dfMnl5UllSZjBpajJUOTFyY0hDT1pKSTQ2UGt0Vy1iekhyVWxsWEh4LW9MT1VoVDRkTnc0RVU3cW1CMnNMVG40bjI
+www.reddit.com	TRUE	/	FALSE	1999999999	SameSite	None
+.x.com	TRUE	/	FALSE	1999999999	guest_id	v1%3A179597676156354040
+x.com	TRUE	/	FALSE	1999999999	__cf_bm	EDaI53i7_geFusmnlMBiP16U7rIVauCpJxKCx9sTM30-1795976761.5106587-1.0.1.1-hA3lo_GGlwCc.E2VOMF5bfpw7apWc1HIE7r36.WLiNjLDECWwa0nOE.inkD.P.cyH_Ss3gIkg0jBnggiIhU0UJRjseBFzh1xp15gPRaVs7yNg9TJdWBGO25zuvMymMJc
+x.com	TRUE	/	FALSE	1999999999	SameSite	None
+www.pinterest.com	TRUE	/	FALSE	1999999999	csrftoken	ef004e23a78ae35c5aa047df4da94272
+.pinterest.com	TRUE	/	FALSE	1999999999	_pinterest_sess	TWc9PSZqcVlieTRuRU9hTVpjSlFWbk5mZUZpaEZ1aDROWndubHVCaFRzQm5nNkVvMzEycnFySTIwcTkyL2RVSy96dDNKbHVXa0I0RERIaUV5TWNsZ3Y1WWNJL0hpSVBRUWc0aExqbzd2aU1lVEJwUT0md0R2RGdkRDVFOVREVWd5TXlMb3hWbmpxK3pFPQ==
+www.pinterest.com	TRUE	/	FALSE	1999999999	samesite	none
+.pinterest.com	TRUE	/	FALSE	1999999999	_auth	0
+www.pinterest.com	TRUE	/	FALSE	1999999999	_routing_id	1ba6c91d-c08a-4e83-9626-b4a3b89f423e"
+.pinterest.com	TRUE	/	FALSE	1999999999	tst	AYzYdnbnJ0T17IUAr0V0wPeA9-6dbj6zUgpHpnj4ieKhoNO3uTbAtCjCL6LpwdvuPUzRUhUJlThuxDUePNQBv0lPPkXmvWvFX6LQkMfi-76cIXsyayWhmC0SbZ1FSbMH3c8mtli6tIIF5JOKAqj-yXM
+www.pinterest.com	TRUE	/	FALSE	1999999999	SameSite	None
+.web.whatsapp.com	TRUE	/	FALSE	1999999999	wa_ul	731a93ad-781c-47d7-9eaa-61bf4476bb51
+web.whatsapp.com	TRUE	/	FALSE	1999999999	SameSite	deleted
+.linkedin.com	TRUE	/	FALSE	1999999999	li_gc	MTswOzE3OTU5NzY4NTE7MjswMjF55WX/cpFKBUlt8bLeHHvBwNhq6yc2J3H8e3CHMLV6VA==
+www.linkedin.com	TRUE	/	FALSE	1999999999	SameSite	None
+.linkedin.com	TRUE	/	FALSE	1999999999	bcookie	v=2&89ae6edf-f2ab-4d05-8141-c1cd5064d321"
+www.linkedin.com	TRUE	/	FALSE	1999999999	SameSite	None
+.www.linkedin.com	TRUE	/	FALSE	1999999999	bscookie	delete me"
+api.whatsapp.com	TRUE	/	FALSE	1999999999	SameSite	deleted
+.whatsapp.com	TRUE	/	FALSE	1999999999	wa_lang_pref	kn
+api.whatsapp.com	TRUE	/	FALSE	1999999999	SameSite	Lax
+api.whatsapp.com	TRUE	/	FALSE	1999999999	SameSite	deleted
+whatsapp.com	TRUE	/	FALSE	1999999999	SameSite	deleted
+api.whatsapp.com	TRUE	/	FALSE	1999999999	SameSite	deleted
+
