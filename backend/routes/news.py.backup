@@ -1,0 +1,707 @@
+from flask import Blueprint, request, jsonify, current_app
+import logging
+import asyncio
+import hashlib
+import time
+from datetime import datetime, timezone
+from typing import List, Dict, Any, Optional
+import feedparser
+import httpx
+from bs4 import BeautifulSoup
+
+from database import db, Article, ArticleStatus, User, UserRole
+from sqlalchemy.exc import IntegrityError
+import re
+
+def generate_slug(title: str) -> str:
+    """Generate a URL-safe slug from a title."""
+    slug = (title or "").lower().strip()
+    slug = re.sub(r'[^a-z0-9\s-]', '', slug)
+    slug = re.sub(r'[\s-]+', '-', slug)
+    return slug.strip('-') or 'article'
+
+news_bp = Blueprint("news", __name__)
+logger = logging.getLogger(__name__)
+
+
+# News source configurations
+NEWS_SOURCES = {
+    "google-news": {
+        "name": "Google News",
+        "type": "rss",
+        "enabled": True,
+    },
+    "bbc": {
+        "name": "BBC News",
+        "type": "rss",
+        "enabled": True,
+    },
+    "reuters": {
+        "name": "Reuters",
+        "type": "rss",
+        "enabled": True,
+    },
+    "ap": {
+        "name": "Associated Press",
+        "type": "rss",
+        "enabled": True,
+    },
+    "newsapi": {
+        "name": "NewsAPI",
+        "type": "api",
+        "enabled": lambda: bool(current_app.config.get("NEWSAPI_KEY")),
+    },
+    "guardian": {
+        "name": "The Guardian",
+        "type": "api",
+        "enabled": lambda: bool(current_app.config.get("GUARDIAN_API_KEY")),
+    },
+    "mediastack": {
+        "name": "MediaStack",
+        "type": "api",
+        "enabled": lambda: bool(current_app.config.get("MEDIASTACK_API_KEY")),
+    },
+    "nytimes": {
+        "name": "The New York Times",
+        "type": "api",
+        "enabled": lambda: bool(current_app.config.get("NYTIMES_API_KEY")),
+    },
+}
+
+# BBC RSS feeds by category
+BBC_FEEDS = {
+    "world": "https://feeds.bbci.co.uk/news/world/rss.xml",
+    "politics": "https://feeds.bbci.co.uk/news/politics/rss.xml",
+    "technology": "https://feeds.bbci.co.uk/news/technology/rss.xml",
+    "business": "https://feeds.bbci.co.uk/news/business/rss.xml",
+    "science": "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml",
+    "health": "https://feeds.bbci.co.uk/news/health/rss.xml",
+    "entertainment": "https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml",
+    "default": "https://feeds.bbci.co.uk/news/rss.xml",
+}
+
+# Reuters feeds
+REUTERS_FEEDS = {
+    "business": "https://www.reutersagency.com/feed/?best-topics=business-finance&post_type=best",
+    "technology": "https://www.reutersagency.com/feed/?best-topics=tech&post_type=best",
+    "world": "https://www.reutersagency.com/feed/?best-topics=world&post_type=best",
+    "politics": "https://www.reutersagency.com/feed/?best-topics=political-general&post_type=best",
+    "default": "https://www.reutersagency.com/feed/?taxonomy=best-topics&post_type=best",
+}
+
+# AP feed
+AP_FEED = "https://rsshub.app/apnews/topics/apf-topnews"
+
+
+def get_cache_key(topic: str, sources: List[str]) -> str:
+    """Generate cache key for topic and sources."""
+    key_string = f"{topic.lower().strip()}_{'_'.join(sorted(sources))}"
+    return f"news:{hashlib.md5(key_string.encode()).hexdigest()}"
+
+
+def parse_rss_entry(entry, source_type: str, source_name: str) -> Optional[Dict]:
+    """Parse RSS entry into standardized headline format."""
+    try:
+        title = entry.get("title", "").strip()
+        link = entry.get("link", "").strip()
+        
+        if not title or not link:
+            return None
+        
+        # Get published date
+        published = entry.get("published_parsed") or entry.get("updated_parsed")
+        if published:
+            published_at = datetime(*published[:6], tzinfo=timezone.utc).isoformat()
+        else:
+            published_at = datetime.now(timezone.utc).isoformat()
+        
+        # Get description
+        description = entry.get("summary", "") or entry.get("description", "")
+        if description:
+            soup = BeautifulSoup(description, "html.parser")
+            description = soup.get_text()[:500].strip()
+        
+        # Get image
+        image_url = None
+        for media in entry.get("media_thumbnail", []) or entry.get("media_content", []) or []:
+            if media.get("url"):
+                image_url = media["url"]
+                break
+        
+        # Get source info
+        source_info = entry.get("source", {})
+        source_name_parsed = source_info.get("title", source_name)
+        source_url = source_info.get("href", link)
+        
+        return {
+            "id": f"{source_type}-{hashlib.md5(link.encode()).hexdigest()[:8]}",
+            "title": title,
+            "description": description or None,
+            "source": {
+                "name": source_name_parsed,
+                "type": source_type,
+                "url": source_url,
+            },
+            "url": link,
+            "publishedAt": published_at,
+            "imageUrl": image_url,
+            "selected": False,
+        }
+    except Exception as e:
+        logger.error(f"Error parsing RSS entry: {e}")
+        return None
+
+
+async def fetch_google_news(topic: str, max_results: int, language: str = "en") -> List[Dict]:
+    """Fetch from Google News RSS."""
+    encoded_topic = topic.replace(" ", "+")
+    url = f"https://news.google.com/rss/search?q={encoded_topic}&hl={language}&gl=US&ceid=US:{language}"
+    
+    try:
+        async with httpx.AsyncClient(timeout=15.0, headers={"User-Agent": "Mozilla/5.0"}) as client:
+            response = await client.get(url)
+            response.raise_for_status()
+            
+        feed = feedparser.parse(response.text)
+        headlines = []
+        
+        for entry in feed.entries[:max_results]:
+            parsed = parse_rss_entry(entry, "google-news", "Google News")
+            if parsed:
+                headlines.append(parsed)
+        
+        logger.info(f"Google News: fetched {len(headlines)} headlines for '{topic}'")
+        return headlines
+    except Exception as e:
+        logger.error(f"Google News fetch error: {e}")
+        return []
+
+
+async def fetch_bbc_news(topic: str, max_results: int) -> List[Dict]:
+    """Fetch from BBC RSS."""
+    topic_lower = topic.lower()
+    feed_url = BBC_FEEDS["default"]
+    
+    for category, url in BBC_FEEDS.items():
+        if category in topic_lower:
+            feed_url = url
+            break
+    
+    try:
+        async with httpx.AsyncClient(timeout=15.0, headers={"User-Agent": "Mozilla/5.0"}) as client:
+            response = await client.get(feed_url)
+            response.raise_for_status()
+            
+        feed = feedparser.parse(response.text)
+        headlines = []
+        
+        for entry in feed.entries[:max_results]:
+            parsed = parse_rss_entry(entry, "bbc", "BBC News")
+            if parsed:
+                headlines.append(parsed)
+        
+        logger.info(f"BBC News: fetched {len(headlines)} headlines")
+        return headlines
+    except Exception as e:
+        logger.error(f"BBC News fetch error: {e}")
+        return []
+
+
+async def fetch_reuters(topic: str, max_results: int) -> List[Dict]:
+    """Fetch from Reuters RSS."""
+    topic_lower = topic.lower()
+    feed_url = REUTERS_FEEDS["default"]
+    
+    for category, url in REUTERS_FEEDS.items():
+        if category in topic_lower:
+            feed_url = url
+            break
+    
+    try:
+        async with httpx.AsyncClient(timeout=15.0, headers={"User-Agent": "Mozilla/5.0"}) as client:
+            response = await client.get(feed_url)
+            response.raise_for_status()
+            
+        feed = feedparser.parse(response.text)
+        headlines = []
+        
+        for entry in feed.entries[:max_results]:
+            parsed = parse_rss_entry(entry, "reuters", "Reuters")
+            if parsed:
+                parsed["source"]["reliability"] = 5
+                headlines.append(parsed)
+        
+        logger.info(f"Reuters: fetched {len(headlines)} headlines")
+        return headlines
+    except Exception as e:
+        logger.error(f"Reuters fetch error: {e}")
+        return []
+
+
+async def fetch_ap(topic: str, max_results: int) -> List[Dict]:
+    """Fetch from Associated Press."""
+    try:
+        async with httpx.AsyncClient(timeout=15.0, headers={"User-Agent": "Mozilla/5.0"}) as client:
+            response = await client.get(AP_FEED)
+            response.raise_for_status()
+            
+        feed = feedparser.parse(response.text)
+        headlines = []
+        
+        for entry in feed.entries[:max_results]:
+            parsed = parse_rss_entry(entry, "ap", "Associated Press")
+            if parsed:
+                parsed["source"]["reliability"] = 5
+                headlines.append(parsed)
+        
+        logger.info(f"AP News: fetched {len(headlines)} headlines")
+        return headlines
+    except Exception as e:
+        logger.error(f"AP News fetch error: {e}")
+        return []
+
+
+async def fetch_newsapi(topic: str, max_results: int) -> List[Dict]:
+    """Fetch from NewsAPI."""
+    api_key = current_app.config.get("NEWSAPI_KEY")
+    if not api_key:
+        return []
+    
+    try:
+        url = "https://newsapi.org/v2/everything"
+        params = {
+            "q": topic,
+            "sortBy": "publishedAt",
+            "pageSize": max_results,
+            "language": "en",
+            "apiKey": api_key,
+        }
+        
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            response = await client.get(url, params=params)
+            response.raise_for_status()
+            data = response.json()
+        
+        headlines = []
+        for i, article in enumerate(data.get("articles", [])):
+            headlines.append({
+                "id": f"newsapi-{i}-{int(time.time())}",
+                "title": article.get("title", ""),
+                "description": article.get("description"),
+                "source": {
+                    "name": article.get("source", {}).get("name", "NewsAPI"),
+                    "type": "newsapi",
+                    "url": article.get("url", ""),
+                },
+                "url": article.get("url", ""),
+                "publishedAt": article.get("publishedAt", datetime.now(timezone.utc).isoformat()),
+                "imageUrl": article.get("urlToImage"),
+                "selected": False,
+            })
+        
+        logger.info(f"NewsAPI: fetched {len(headlines)} headlines")
+        return headlines
+    except Exception as e:
+        logger.error(f"NewsAPI fetch error: {e}")
+        return []
+
+
+async def fetch_guardian(topic: str, max_results: int) -> List[Dict]:
+    """Fetch from The Guardian."""
+    api_key = current_app.config.get("GUARDIAN_API_KEY")
+    if not api_key:
+        return []
+    
+    try:
+        url = "https://content.guardianapis.com/search"
+        params = {
+            "q": topic,
+            "show-fields": "headline,trailText,thumbnail,byline",
+            "page-size": max_results,
+            "order-by": "newest",
+            "api-key": api_key,
+        }
+        
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            response = await client.get(url, params=params)
+            response.raise_for_status()
+            data = response.json()
+        
+        headlines = []
+        for i, article in enumerate(data.get("response", {}).get("results", [])):
+            fields = article.get("fields", {})
+            headlines.append({
+                "id": f"guardian-{i}-{int(time.time())}",
+                "title": fields.get("headline", article.get("webTitle", "")),
+                "description": fields.get("trailText"),
+                "source": {
+                    "name": "The Guardian",
+                    "type": "guardian",
+                    "url": article.get("webUrl", ""),
+                    "reliability": 4,
+                    "category": article.get("sectionName"),
+                },
+                "url": article.get("webUrl", ""),
+                "publishedAt": article.get("webPublicationDate", datetime.now(timezone.utc).isoformat()),
+                "imageUrl": fields.get("thumbnail"),
+                "author": fields.get("byline"),
+                "selected": False,
+            })
+        
+        logger.info(f"Guardian: fetched {len(headlines)} headlines")
+        return headlines
+    except Exception as e:
+        logger.error(f"Guardian fetch error: {e}")
+        return []
+
+
+async def fetch_mediastack(topic: str, max_results: int, country: str = "us") -> List[Dict]:
+    """Fetch from MediaStack."""
+    api_key = current_app.config.get("MEDIASTACK_API_KEY")
+    if not api_key:
+        return []
+    
+    try:
+        url = "http://api.mediastack.com/v1/news"
+        params = {
+            "access_key": api_key,
+            "keywords": topic,
+            "countries": country,
+            "limit": max_results,
+            "sort": "published_desc",
+            "languages": "en",
+        }
+        
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            response = await client.get(url, params=params)
+            response.raise_for_status()
+            data = response.json()
+        
+        if data.get("error"):
+            logger.error(f"MediaStack API error: {data['error']}")
+            return []
+        
+        headlines = []
+        for i, article in enumerate(data.get("data", [])):
+            headlines.append({
+                "id": f"mediastack-{i}-{int(time.time())}",
+                "title": article.get("title", ""),
+                "description": article.get("description"),
+                "source": {
+                    "name": article.get("source", "MediaStack"),
+                    "type": "mediastack",
+                    "url": article.get("url", ""),
+                    "reliability": 3,
+                    "category": article.get("category"),
+                },
+                "url": article.get("url", ""),
+                "publishedAt": article.get("published_at", datetime.now(timezone.utc).isoformat()),
+                "imageUrl": article.get("image"),
+                "author": article.get("author"),
+                "selected": False,
+            })
+        
+        logger.info(f"MediaStack: fetched {len(headlines)} headlines")
+        return headlines
+    except Exception as e:
+        logger.error(f"MediaStack fetch error: {e}")
+        return []
+
+
+async def fetch_nytimes(topic: str, max_results: int) -> List[Dict]:
+    """Fetch from New York Times."""
+    api_key = current_app.config.get("NYTIMES_API_KEY")
+    if not api_key:
+        return []
+    
+    try:
+        url = "https://api.nytimes.com/svc/search/v2/articlesearch.json"
+        params = {
+            "q": topic,
+            "sort": "newest",
+            "api-key": api_key,
+        }
+        
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            response = await client.get(url, params=params)
+            response.raise_for_status()
+            data = response.json()
+        
+        headlines = []
+        for i, article in enumerate(data.get("response", {}).get("docs", [])[:max_results]):
+            multimedia = article.get("multimedia", [])
+            main_image = next((m for m in multimedia if m.get("subtype") == "xlarge"), multimedia[0] if multimedia else None)
+            image_url = f"https://www.nytimes.com/{main_image['url']}" if main_image else None
+            
+            headlines.append({
+                "id": f"nytimes-{i}-{int(time.time())}",
+                "title": article.get("headline", {}).get("main", ""),
+                "description": article.get("abstract") or article.get("lead_paragraph"),
+                "source": {
+                    "name": "The New York Times",
+                    "type": "nytimes",
+                    "url": article.get("web_url", ""),
+                    "reliability": 5,
+                    "category": article.get("section_name"),
+                },
+                "url": article.get("web_url", ""),
+                "publishedAt": article.get("pub_date", datetime.now(timezone.utc).isoformat()),
+                "imageUrl": image_url,
+                "author": article.get("byline", {}).get("original", "").replace("By ", "") if article.get("byline") else None,
+                "keywords": [k.get("value") for k in article.get("keywords", [])],
+                "selected": False,
+            })
+        
+        logger.info(f"NYTimes: fetched {len(headlines)} headlines")
+        return headlines
+    except Exception as e:
+        logger.error(f"NYTimes fetch error: {e}")
+        return []
+
+
+SOURCE_FETCHERS = {
+    "google-news": fetch_google_news,
+    "bbc": fetch_bbc_news,
+    "reuters": fetch_reuters,
+    "ap": fetch_ap,
+    "newsapi": fetch_newsapi,
+    "guardian": fetch_guardian,
+    "mediastack": fetch_mediastack,
+    "nytimes": fetch_nytimes,
+}
+
+
+def deduplicate_headlines(headlines: List[Dict]) -> List[Dict]:
+    """Remove duplicate headlines based on title similarity."""
+    seen = set()
+    unique = []
+    
+    for headline in headlines:
+        normalized = headline["title"].lower()
+        normalized = "".join(c for c in normalized if c.isalnum() or c.isspace())
+        normalized = " ".join(normalized.split())
+        key_words = normalized.split()[:5]
+        key = " ".join(key_words)
+        
+        if key not in seen:
+            seen.add(key)
+            unique.append(headline)
+    
+    return unique
+
+
+def strict_topic_filter(headlines: List[Dict], topic: str) -> List[Dict]:
+    """Filter headlines that actually match the search topic."""
+    topic_lower = topic.lower().strip()
+    
+    # Broad categories that should return most headlines
+    broad_categories = [
+        "latest", "breaking", "world", "international", "global",
+        "top stories", "headlines", "news", "current events"
+    ]
+    
+    if any(cat in topic_lower for cat in broad_categories):
+        return headlines
+    
+    # Extract meaningful keywords
+    topic_keywords = [
+        word for word in topic_lower.split()
+        if len(word) > 2 and word not in {
+            "the", "a", "an", "and", "or", "but", "in", "on", "at", "to", "for",
+            "of", "with", "by", "from", "up", "about", "into", "through",
+            "during", "before", "after", "above", "below", "between",
+        }
+    ]
+    
+    if not topic_keywords:
+        return headlines
+    
+    filtered = []
+    for headline in headlines:
+        title_lower = headline["title"].lower()
+        desc_lower = (headline.get("description") or "").lower()
+        combined = f"{title_lower} {desc_lower}"
+        
+        if any(keyword in combined for keyword in topic_keywords):
+            filtered.append(headline)
+    
+    logger.info(f"Strict filter: {len(filtered)}/{len(headlines)} headlines match topic '{topic}'")
+    return filtered
+
+
+@news_bp.route("/articles", methods=["GET"])
+def get_articles():
+    """Get sample articles (placeholder)."""
+    return jsonify([
+        {"id": 1, "title": "Hello from Flask Backend!", "content": "This data is now served from Flask."},
+        {"id": 2, "title": "Real-time News Stream", "content": "Connect to your news API here."}
+    ])
+
+
+@news_bp.route("/fetch-news", methods=["POST"])
+def fetch_news():
+    """Fetch news headlines from multiple sources."""
+    try:
+        data = request.get_json() or {}
+        topic = data.get("topic", "").strip()
+        sources = data.get("sources", [])
+        max_results = data.get("maxResults", 20)
+        language = data.get("language", "en")
+        country = data.get("country", "us")
+        bypass_cache = data.get("bypassCache", False)
+        
+        if not topic:
+            return jsonify({"error": "Topic is required"}), 400
+        
+        if not sources:
+            return jsonify({"error": "At least one source is required"}), 400
+        
+        # Validate sources
+        valid_sources = [s for s in sources if s in SOURCE_FETCHERS]
+        if not valid_sources:
+            return jsonify({"error": "No valid sources provided"}), 400
+        
+        # Check cache
+        cache_key = get_cache_key(topic, valid_sources)
+        if not bypass_cache:
+            cached = cache_get(cache_key)
+            if cached:
+                cached_headlines = cached.get("headlines", [])
+                return jsonify({
+                    "headlines": cached_headlines[:max_results],
+                    "totalResults": min(len(cached_headlines), max_results),
+                    "searchedAt": datetime.now(timezone.utc).isoformat(),
+                    "sources": valid_sources,
+                    "cached": True,
+                    "query": topic,
+                })
+        
+        logger.info(f"Fetching news for topic: '{topic}' from sources: {valid_sources}")
+        
+        # Fetch from all sources in parallel
+        async def fetch_all():
+            tasks = []
+            results_per_source = max(1, max_results // len(valid_sources))
+            
+            for source in valid_sources:
+                fetcher = SOURCE_FETCHERS[source]
+                if source in ["google-news"]:
+                    tasks.append(fetcher(topic, results_per_source, language))
+                elif source in ["mediastack"]:
+                    tasks.append(fetcher(topic, results_per_source, country))
+                else:
+                    tasks.append(fetcher(topic, results_per_source))
+            
+            return await asyncio.gather(*tasks, return_exceptions=True)
+        
+        results = asyncio.run(fetch_all())
+        
+        # Combine results
+        all_headlines = []
+        source_results = {}
+        
+        for source, result in zip(valid_sources, results):
+            if isinstance(result, Exception):
+                logger.error(f"Error fetching from {source}: {result}")
+                source_results[source] = 0
+            else:
+                source_results[source] = len(result)
+                all_headlines.extend(result)
+        
+        # Sort by date
+        all_headlines.sort(
+            key=lambda x: x.get("publishedAt", ""),
+            reverse=True
+        )
+        
+        # Deduplicate
+        deduped = deduplicate_headlines(all_headlines)
+        
+        # Strict topic filter
+        filtered = strict_topic_filter(deduped, topic)
+        
+        # Limit results
+        final_headlines = filtered[:max_results]
+        
+        # Cache results
+        if final_headlines:
+            cache_set(cache_key, {
+                "headlines": filtered,
+                "topic": topic,
+                "sources": valid_sources,
+                "timestamp": time.time(),
+            }, current_app.config.get("CACHE_TTL_SECONDS", 180))
+        
+        # Persist headlines to PostgreSQL as draft articles
+        persisted_count = 0
+        if final_headlines:
+            try:
+                author = User.query.filter_by(role=UserRole.ADMIN).first()
+                author_id = author.id if author else "00000000-0000-0000-0000-000000000000"
+                
+                for h in final_headlines:
+                    slug = generate_slug(h.get("title", ""))
+                    # Check if slug already exists
+                    existing = Article.query.filter_by(slug=slug).first()
+                    if existing:
+                        continue
+                    
+                    article = Article(
+                        title=h.get("title", ""),
+                        slug=slug,
+                        excerpt=h.get("description", "")[:500] if h.get("description") else "",
+                        body=h.get("description", "") or h.get("title", ""),
+                        category=data.get("category", topic),
+                        tags=data.get("tags", []),
+                        author_id=author_id,
+                        status=ArticleStatus.DRAFT,
+                        source_headlines=[h.get("title", "")],
+                        source_urls=[h.get("url", "")],
+                        topic=topic,
+                        keywords=h.get("keywords", []),
+                        sources_used=valid_sources,
+                        word_count=len((h.get("description", "") or h.get("title", "")).split()),
+                        reading_time=max(1, len((h.get("description", "") or h.get("title", "")).split()) // 200),
+                        read_count=0,
+                    )
+                    db.session.add(article)
+                    persisted_count += 1
+                
+                db.session.commit()
+                logger.info(f"Persisted {persisted_count} headlines to PostgreSQL for topic: '{topic}'")
+            except Exception as e:
+                db.session.rollback()
+                logger.error(f"Failed to persist headlines: {e}")
+        
+        return jsonify({
+            "headlines": final_headlines,
+            "totalResults": len(final_headlines),
+            "searchedAt": datetime.now(timezone.utc).isoformat(),
+            "sources": valid_sources,
+            "sourceResults": source_results,
+            "query": topic,
+            "cached": False,
+            "persistedCount": persisted_count,
+            "filterStats": {
+                "beforeFilter": len(deduped),
+                "afterFilter": len(filtered),
+            },
+        })
+        
+    except Exception as e:
+        logger.error(f"Fetch news error: {e}")
+        return jsonify({"error": "Failed to fetch headlines", "message": str(e)}), 500
+
+
+@news_bp.route("/sources", methods=["GET"])
+def get_sources():
+    """Get available news sources."""
+    available = {}
+    for key, config in NEWS_SOURCES.items():
+        enabled = config["enabled"]() if callable(config["enabled"]) else config["enabled"]
+        available[key] = {
+            "name": config["name"],
+            "type": config["type"],
+            "enabled": enabled,
+        }
+    return jsonify({"sources": available})
