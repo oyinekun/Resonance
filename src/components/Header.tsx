@@ -4,6 +4,9 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTheme } from './ThemeProvider';
 import { Link } from 'react-router-dom';
+import CategoryBar from './CategoryBar';
+import MegaMenu from './MegaMenu';
+import { DISCORD_INVITE_URL } from '@/lib/discord';
 
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -34,19 +37,14 @@ const Header = () => {
   const mediaNavigation = [
     { name: 'Videos', href: '/videos', icon: '📹' },
     { name: 'Podcasts', href: '/podcasts', icon: '🎧' },
-    { name: 'Music', href: '/music', icon: '🎵' }
+    { name: 'Music', href: '/music', icon: '🎵' },
+    { name: 'Discord', href: DISCORD_INVITE_URL, icon: '💬', external: true }
   ];
 
   const topicsNavigation = [
     { name: 'News & Politics', href: '/news-politics' },
     { name: 'Film & Television', href: '/film-television' },
     { name: 'Sports', href: '/sports' }
-  ];
-
-  const specialSections = [
-    { name: 'Puzzles', href: '/puzzles' },
-    { name: 'Magazines', href: '/magazines' },
-    { name: 'Trending', href: '/trending' }
   ];
 
   const menuVariants = {
@@ -189,29 +187,7 @@ const Header = () => {
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.5, delay: 0.3 }}
             >
-              {mainNavigation.map((item, index) => (
-                <motion.div 
-                  key={item.name}
-                  className={`hover:text-newsprint-300 transition-colors font-serif relative ${
-                    item.featured ? 'font-bold text-newsprint-200' : ''
-                  }`}
-                  whileHover={{ y: -2 }}
-                  transition={{ duration: 0.2 }}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  style={{ transitionDelay: `${0.1 * index}s` }}
-                >
-                  <Link to={item.href}>
-                    {item.name}
-                  </Link>
-                  <motion.div
-                    className="absolute bottom-0 left-0 w-full h-0.5 bg-newsprint-300"
-                    initial={{ scaleX: 0 }}
-                    whileHover={{ scaleX: 1 }}
-                    transition={{ duration: 0.2 }}
-                  />
-                </motion.div>
-              ))}
+<MegaMenu />
             </motion.div>
             
             {/* Media & Special sections */}
@@ -221,19 +197,29 @@ const Header = () => {
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.5, delay: 0.4 }}
             >
-              {mediaNavigation.map((item, index) => (
-                <motion.div
-                  key={item.name}
-                  className="flex items-center gap-2 hover:text-newsprint-300 transition-colors text-sm"
-                  whileHover={{ scale: 1.05 }}
-                  transition={{ duration: 0.2 }}
-                >
-                  <Link to={item.href} className="flex items-center gap-2">
-                    <span>{item.icon}</span>
-                    {item.name}
-                  </Link>
-                </motion.div>
-              ))}
+              {mediaNavigation.map((item, index) => {
+                const isExternal = item.href.startsWith('http')
+                return (
+                  <motion.div
+                    key={item.name}
+                    className="flex items-center gap-2 hover:text-newsprint-300 transition-colors text-sm"
+                    whileHover={{ scale: 1.05 }}
+                    transition={{ duration: 0.2 }}
+                  >
+                    {isExternal ? (
+                      <a href={item.href} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2">
+                        <span>{item.icon}</span>
+                        {item.name}
+                      </a>
+                    ) : (
+                      <Link to={item.href} className="flex items-center gap-2">
+                        <span>{item.icon}</span>
+                        {item.name}
+                      </Link>
+                    )}
+                  </motion.div>
+                )
+              })}
             </motion.div>
             
             <motion.button 
@@ -307,43 +293,8 @@ const Header = () => {
         </div>
       </nav>
 
-      {/* Secondary navigation bar */}
-      <div className="bg-slate-600 text-white py-2 transition-colors duration-300">
-        <div className="container mx-auto px-4">
-          <div className="flex items-center justify-between text-sm">
-            <div className="hidden md:flex items-center gap-6">
-              <span className="newspaper-kicker text-newsprint-400">Topics:</span>
-              {topicsNavigation.map((topic, index) => (
-                <motion.div
-                  key={topic.name}
-                  className="hover:text-newsprint-100 transition-colors"
-                  whileHover={{ y: -1 }}
-                  transition={{ duration: 0.2 }}
-                >
-                  <Link to={topic.href}>
-                    {topic.name}
-                  </Link>
-                </motion.div>
-              ))}
-            </div>
-            
-            <div className="flex items-center gap-4">
-              {specialSections.map((section, index) => (
-                <motion.div
-                  key={section.name}
-                  className="hover:text-newsprint-100 transition-colors"
-                  whileHover={{ scale: 1.05 }}
-                  transition={{ duration: 0.2 }}
-                >
-                  <Link to={section.href}>
-                    {section.name}
-                  </Link>
-                </motion.div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
+      {/* Magazine-style category bar */}
+      <CategoryBar />
     </header>
   );
 };

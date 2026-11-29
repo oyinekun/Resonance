@@ -1,7 +1,11 @@
 
 import { motion } from 'framer-motion';
+import { MessageCircle } from 'lucide-react';
+import { DISCORD_INVITE_URL, DISCORD_SERVER_NAME, useDiscordStats } from '@/lib/discord';
 
 const Footer = () => {
+  const discordStats = useDiscordStats();
+
   const containerVariants = {
     hidden: { opacity: 0 },
     visible: {
@@ -35,7 +39,7 @@ const Footer = () => {
     >
       <div className="container mx-auto px-4 py-12">
         <motion.div 
-          className="grid grid-cols-1 md:grid-cols-4 gap-8"
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8"
           variants={containerVariants}
         >
           <motion.div className="md:col-span-2" variants={itemVariants}>
@@ -73,6 +77,28 @@ const Footer = () => {
           </motion.div>
           
           <motion.div variants={itemVariants}>
+            <h4 className="font-serif text-lg font-semibold mb-4">Community</h4>
+            <p className="text-newsprint-300 font-serif leading-relaxed mb-3">
+              Join readers, contributors, and the newsroom on Discord.
+            </p>
+            <a
+              href={DISCORD_INVITE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 font-serif text-newsprint-50 hover:text-newsprint-300 transition-colors"
+            >
+              <MessageCircle className="h-4 w-4" />
+              Join {DISCORD_SERVER_NAME}
+            </a>
+            {discordStats && (
+              <p className="text-newsprint-400 font-serif text-xs mt-2">
+                {discordStats.memberCount} members
+                {discordStats.onlineCount > 0 && ` · ${discordStats.onlineCount} online`}
+              </p>
+            )}
+          </motion.div>
+
+          <motion.div variants={itemVariants}>
             <h4 className="font-serif text-lg font-semibold mb-4">About</h4>
             <ul className="space-y-2">
               {[
@@ -81,13 +107,13 @@ const Footer = () => {
                 { name: 'Subscribe', href: '/subscribe' },
                 { name: 'Archive', href: '/archive' }
               ].map((item, index) => (
-                <motion.li 
+                <motion.li
                   key={item.name}
                   whileHover={{ x: 5 }}
                   transition={{ duration: 0.2 }}
                 >
-                  <a 
-                    href={item.href} 
+                  <a
+                    href={item.href}
                     className="text-newsprint-300 hover:text-newsprint-50 transition-colors"
                   >
                     {item.name}

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
+import { api } from '@/lib/api';
 import {
   authenticateUser,
   verifySession,
@@ -90,6 +91,9 @@ export const useAuthStore = create<AuthState>()(
         try {
           await authLogout();
         } finally {
+          // Drop the token from the API client so subsequent requests are
+          // unauthenticated immediately, without waiting for a reload.
+          api.setToken(null);
           set({
             user: null,
             session: null,
@@ -107,6 +111,12 @@ export const useAuthStore = create<AuthState>()(
       checkAuth: async () => {
         // Check for existing session
         const storedSession = getStoredSession();
+
+        // Bridge the stored access token into the API client so authenticated
+        // requests actually carry the Authorization header after a reload.
+        if (storedSession) {
+          api.setToken(storedSession.accessToken);
+        }
         
         if (!storedSession) {
           set({

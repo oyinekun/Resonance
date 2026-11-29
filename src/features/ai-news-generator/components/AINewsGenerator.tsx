@@ -50,6 +50,7 @@ import { Separator } from '@/components/ui/separator';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useAINewsGenerator, ReadinessAssessment } from '../hooks';
 import { ArticleEditor } from './ArticleEditor';
+import { fetchNews, readStories, generateArticles, reviewArticle, regenerateArticle, publishStory } from '@/lib/api';
 import type {
   DataSourceType,
   WorkflowStage,
@@ -164,22 +165,11 @@ export function AINewsGenerator() {
     goToStage('fetching-headlines');
 
     try {
-      // Call Netlify function to fetch headlines
-      const response = await fetch('/.netlify/functions/fetch-news', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          topic,
-          sources: selectedSources,
-          maxResults: 20,
-        }),
+      const data = await fetchNews({
+        topic,
+        sources: selectedSources,
+        maxResults: 20,
       });
-
-      if (!response.ok) {
-        throw new Error('Failed to fetch headlines');
-      }
-
-      const data = await response.json();
       setHeadlines(data.headlines || []);
       goToStage('headline-selection');
       setSuccess(`Found ${data.headlines?.length || 0} headlines`);
@@ -202,19 +192,9 @@ export function AINewsGenerator() {
     goToStage('reading-stories');
 
     try {
-      const response = await fetch('/.netlify/functions/read-stories', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          headlines: selectedHeadlines,
-        }),
+      const data = await readStories({
+        headlines: selectedHeadlines,
       });
-
-      if (!response.ok) {
-        throw new Error('Failed to read stories');
-      }
-
-      const data = await response.json();
       // Store both stories and collated groups
       setStories(data.stories || [], data.collatedGroups || []);
       
@@ -251,23 +231,13 @@ export function AINewsGenerator() {
     setLoading(true, loadingMsg);
 
     try {
-      const response = await fetch('/.netlify/functions/ai-generate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          stories: successfulStories,
-          collatedGroups: collatedGroups, // Pass collated groups for unified generation
-          config,
-          numberOfSamples: 1, // Generate 1 sample to stay within timeout
-          useCollatedGroups: hasCollatedGroups, // Use collated mode if available
-        }),
+      const data = await generateArticles({
+        stories: successfulStories,
+        collatedGroups: collatedGroups,
+        config,
+        numberOfSamples: 1,
+        useCollatedGroups: hasCollatedGroups,
       });
-
-      if (!response.ok) {
-        throw new Error('Failed to generate articles');
-      }
-
-      const data = await response.json();
       setSamples(data.samples || []);
       goToStage('sample-selection');
       
@@ -293,21 +263,10 @@ export function AINewsGenerator() {
     goToStage('fact-checking');
 
     try {
-      // Use combined review endpoint (single LLM call instead of two)
-      const response = await fetch('/.netlify/functions/review-article', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          article: selectedSample,
-          sourceStories: successfulStories,
-        }),
+      const data = await reviewArticle({
+        article: selectedSample,
+        sourceStories: successfulStories,
       });
-
-      if (!response.ok) {
-        throw new Error('Failed to review article');
-      }
-
-      const data = await response.json();
       
       // Set both results from the combined response
       setFactCheckResult(data.factCheck);
@@ -344,26 +303,37 @@ export function AINewsGenerator() {
     goToStage('publishing');
 
     try {
-      // Prepare the final article
-      const article = prepareFinalArticle('technology', ['ai', 'news'], undefined);
+      // Prepare the final article with all frontend display fields
+      const article = prepareFinalArticle(
+        'technology',
+        ['ai', 'news'],
+        undefined,
+        // Frontend display fields
+        false,  // isLeadStory
+        true,   // isFeatured - AI generated articles are featured by default
+        false,  // isBreakingNews
+        undefined, // mainImageUrl
+        undefined, // mainImageAssetId
+        state.collatedGroups?.[0]?.id, // collatedGroupId from first group if available
+        state.collatedGroups?.[0]?.topic, // topic from first group
+        state.collatedGroups?.[0]?.keywords, // keywords from first group
+        state.collatedGroups?.[0]?.sourcesUsed, // sources used from first group
+        state.selectedSample?.model, // model from selected sample
+        state.selectedSample?.tokensUsed, // tokens used from selected sample
+        state.selectedSample?.generatedAt, // generatedAt from selected sample
+      );
       
       if (!article) {
         throw new Error('Failed to prepare article');
       }
 
-      const response = await fetch('/.netlify/functions/publish-story', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          article,
-          publishImmediately: true,
-        }),
+      const data = await publishStory({
+        article,
+        publishImmediately: true,
       });
-
-      const data = await response.json();
       
       // Check for explicit failure
-      if (!response.ok || data.success === false) {
+      if (data.success === false) {
         throw new Error(data.message || data.error || 'Failed to publish article');
       }
 
@@ -409,42 +379,31 @@ export function AINewsGenerator() {
     setLoading(true, `Regenerating ${regenerationType}...`);
 
     try {
-      const response = await fetch('/.netlify/functions/regenerate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          article: {
-            id: selectedSample.id,
-            title: selectedSample.title,
-            excerpt: selectedSample.excerpt,
-            body: selectedSample.body,
-            style: selectedSample.style,
-            tone: selectedSample.tone,
-            sourceHeadlines: selectedSample.sourceHeadlines,
-            sourceUrls: selectedSample.sourceUrls,
-          },
-          feedback,
-          paragraphIndex,
-          newStyle,
-          newTone,
-        }),
+      const data = await regenerateArticle({
+        original: {
+          id: selectedSample.id,
+          title: selectedSample.title,
+          excerpt: selectedSample.excerpt,
+          body: selectedSample.body,
+          style: selectedSample.style,
+          tone: selectedSample.tone,
+          sourceHeadlines: selectedSample.sourceHeadlines,
+          sourceUrls: selectedSample.sourceUrls,
+        },
+        feedback,
+        paragraphIndex,
+        newStyle,
+        newTone,
       });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to regenerate');
-      }
-
-      const data = await response.json();
       
-      if (data.success && data.regeneratedContent) {
+      if (data.sample) {
         // Update the sample with regenerated content
         updateSample(selectedSample.id, {
-          title: data.regeneratedContent.title,
-          excerpt: data.regeneratedContent.excerpt,
-          body: data.regeneratedContent.body,
-          wordCount: data.regeneratedContent.wordCount,
-          readingTime: data.regeneratedContent.readingTime,
+          title: data.sample.title,
+          excerpt: data.sample.excerpt,
+          body: data.sample.body,
+          wordCount: data.sample.wordCount,
+          readingTime: data.sample.readingTime,
           // Update style/tone if changed
           ...(newStyle && { style: newStyle as any }),
           ...(newTone && { tone: newTone as any }),

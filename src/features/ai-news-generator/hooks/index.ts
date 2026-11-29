@@ -645,7 +645,20 @@ export function useFinalArticle(
   const prepareFinalArticle = useCallback((
     category: string,
     tags: string[],
-    featuredImage?: FinalArticle['featuredImage']
+    featuredImage?: FinalArticle['featuredImage'],
+    // Frontend display fields
+    isLeadStory?: boolean,
+    isFeatured?: boolean,
+    isBreakingNews?: boolean,
+    mainImageUrl?: string,
+    mainImageAssetId?: string,
+    collatedGroupId?: string,
+    topic?: string,
+    keywords?: string[],
+    sourcesUsed?: string[],
+    model?: string,
+    tokensUsed?: number,
+    generatedAt?: string,
   ) => {
     if (!state.selectedSample) return null;
 
@@ -684,6 +697,22 @@ export function useFinalArticle(
       },
       status: 'draft',
       createdAt: new Date().toISOString(),
+      // Frontend display fields
+      isLeadStory: isLeadStory || false,
+      isFeatured: isFeatured || false,
+      isBreakingNews: isBreakingNews || false,
+      isLeadStory: isLeadStory || false,
+      isFeatured: isFeatured || false,
+      isBreakingNews: isBreakingNews || false,
+      mainImageUrl: undefined,
+      mainImageAssetId: undefined,
+      collatedGroupId: collatedGroupId,
+      topic: topic,
+      keywords: keywords,
+      sourcesUsed: sourcesUsed,
+      model: model,
+      tokensUsed: tokensUsed || 0,
+      generatedAt: generatedAt,
     };
 
     setState(prev => ({

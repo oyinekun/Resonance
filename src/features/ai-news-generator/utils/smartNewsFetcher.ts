@@ -15,6 +15,7 @@ import {
   getCachedArticles,
   getCacheStats 
 } from './newsCache';
+import { fetchNews } from '../../../lib/api';
 
 export interface FetchNewsOptions {
   topic: string;
@@ -145,25 +146,16 @@ export async function fetchNewsWithRateLimiting(
 
   // Step 5: Make the API call
   try {
-    const response = await fetch('/.netlify/functions/fetch-news', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        topic,
-        sources: sourcesToFetch.map(s => SOURCE_MAP[s]),
-        maxResults,
-        language,
-        country,
-        category,
-        fromDate,
-      }),
+    const data = await fetchNews({
+      topic,
+      sources: sourcesToFetch.map(s => SOURCE_MAP[s]),
+      maxResults,
+      language,
+      country,
+      category,
+      fromDate,
     });
-
-    if (!response.ok) {
-      throw new Error(`API error: ${response.status}`);
-    }
-
-    const data = await response.json();
+    
     const headlines: Headline[] = data.headlines || [];
 
     // Step 6: Record API calls for paid sources
