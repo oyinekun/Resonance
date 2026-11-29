@@ -1,29 +1,35 @@
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
-import { client, urlFor } from '@/lib/sanity';
+import { getPublishedArticle } from '@/lib/api';
 import { validateSlug } from '@/lib/security';
 import { PortableText, PortableTextComponents } from '@portabletext/react';
 import type { PortableTextBlock } from '@portabletext/types';
-import { SanityImageSource } from '@sanity/image-url/lib/types/types';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import { Loader2, Calendar, User } from 'lucide-react';
 import { ArticlePageSkeleton } from '../components/SkeletonLoaders';
 
-// Types
+// Types - matching the backend API structure
 interface ArticleData {
-  _id: string;
+  id: string;
   title: string;
+  slug?: { current: string };
   publishedAt: string;
-  mainImage: SanityImageSource;
-  author: {
+  mainImage?: { asset?: { _ref: string } };
+  author?: {
     name: string;
-    image: SanityImageSource;
+    image?: { asset?: { _ref: string } };
   };
-  categories: {
-    title: string;
-  }[];
+  categories?: { title: string }[];
   body: PortableTextBlock[];
+  excerpt?: string;
+  body?: string;
+  category?: string;
+  tags?: string[];
+  status?: 'draft' | 'published';
+  readingTime?: number;
+  wordCount?: number;
+  readingTime?: number;
 }
 
 // Custom components for PortableText
@@ -31,11 +37,15 @@ const ptComponents: PortableTextComponents = {
   types: {
     image: ({ value }) => {
       if (!value?.asset?._ref) return null;
+      // Build Sanity CDN URL from reference
+      const ref = value.asset._ref;
+      const [, id, format] = ref.split('-');
+      const url = `https://cdn.sanity.io/images/tvi7xjbr/production/${id}.${format}`;
       return (
         <img
           alt={value.alt || ' '}
           loading="lazy"
-          src={urlFor(value).width(800).auto('format').url()}
+          src={`${url}?w=800&auto=format`}
           className="rounded-lg my-8 shadow-md" 
         />
       );
@@ -56,20 +66,9 @@ const ptComponents: PortableTextComponents = {
   },
 };
 
-// Data fetching function
-const ARTICLE_QUERY = `*[_type == "article" && slug.current == $slug][0]{
-  _id, 
-  title, 
-  publishedAt, 
-  mainImage,
-  "author": author->{name, image},
-  "categories": categories[]->{title},
-  body
-}`;
-
-const fetchArticle = async (slug: string): Promise<ArticleData> => {
-  const data = await client.fetch(ARTICLE_QUERY, { slug });
-  return data;
+const fetchArticle = async (slug: string) => {
+  const data = await getPublishedArticle(slug!);
+  return data?.article;
 };
 
 const Article = () => {
@@ -97,6 +96,14 @@ const Article = () => {
     return <div className="text-center p-8 bg-off-white">Article not found.</div>;
   }
 
+  // Build Sanity CDN URL from image reference
+  const getImageUrl = (image: ArticleData['mainImage']) => {
+    if (!image?.asset?._ref) return null;
+    const ref = image.asset._ref;
+    const [, id, format] = ref.split('-');
+    return `https://cdn.sanity.io/images/tvi7xjbr/production/${id}.${format}`;
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-off-white text-deep-navy font-sans">
       <Header />
@@ -113,14 +120,16 @@ const Article = () => {
               <h1 className="text-4xl md:text-6xl font-bold font-serif text-deep-navy mb-6">{article.title}</h1>
               <div className="flex flex-col sm:flex-row justify-center items-center gap-4 sm:gap-6 text-slate-gray font-sans mb-6">
                 <div className="flex items-center gap-2">
-                  {article.author.image ? (
-                    <img src={urlFor(article.author.image).width(40).height(40).url()} alt={article.author.name} className="w-10 h-10 rounded-full object-cover flex-shrink-0" />
-                  ) : <User className="w-6 h-6 flex-shrink-0"/>}
-                  <span className="whitespace-nowrap">{article.author.name}</span>
+                  {article.author?.image ? (
+                    <img src={getImageUrl({ asset: { _ref: article.author.image } })} alt={article.author.name} className="w-10 h-10 rounded-full object-cover flex-shrink-0" />
+                  ) : null}
+                  <span className="whitespace-nowrap">{article.author?.name || 'Staff Writer'}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <Calendar className="w-5 h-5 flex-shrink-0" />
-                  <time dateTime={article.publishedAt} className="whitespace-nowrap">{new Date(article.publishedAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</time>
+                  <time dateTime={article.publishedAt} className="whitespace-nowrap">
+                    {new Date(article.publishedAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
+                  </time>
                 </div>
               </div>
             </div>
@@ -129,13 +138,24 @@ const Article = () => {
           {/* Main Image */}
           {article.mainImage && (
             <div className="container mx-auto my-8 md:my-4 relative z-10 px-4">
-                <img src={urlFor(article.mainImage).width(1200).height(675).url()} alt={article.title} className="w-full h-auto object-cover rounded-lg shadow-2xl"/>
+                <img src={getImageUrl(article.mainImage)} alt={article.title} className="w-full h-auto object-cover rounded-lg shadow-2xl"/>
             </div>
           )}
 
           {/* Article Body */}
           <div className="container mx-auto max-w-3xl p-8 pt-16 md:pt-24 leading-relaxed text-lg">
-            <PortableText value={article.body} components={ptComponents} />
+            {article.body ? (
+              <PortableText value={article.body} components={ptComponents} />
+            ) : article.body ? (
+              // Handle plain text body
+              <div className="prose prose-lg prose-invert max-w-none">
+                <p>{article.body}</p>
+              </div>
+            ) : (
+              <div className="text-center text-slate-gray py-12">
+                No content available for this article.
+              </div>
+            )}
           </div>
         </article>
       </main>

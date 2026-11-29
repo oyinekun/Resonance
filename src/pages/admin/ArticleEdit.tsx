@@ -7,36 +7,55 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-// Supabase removed - using Sanity as backend
 import { useNavigate, useParams } from 'react-router-dom';
 import { useToast } from '@/components/ui/use-toast';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import ReactQuill from 'react-quill';
 import 'react-quill/dist/quill.snow.css';
 import '@/styles/quill-editor.css';
+import { api } from '@/lib/api';
+import { FileText, Loader2, Save, ArrowLeft } from 'lucide-react';
 
 const articleSchema = z.object({
   title: z.string().min(3, 'Title must be at least 3 characters long.'),
   slug: z.string().min(3, 'Slug must be at least 3 characters long.').regex(/^[a-z0-9-]+$/, 'Slug can only contain lowercase letters, numbers, and hyphens.'),
-  content: z.string().min(10, 'Content is too short.'),
-  author_id: z.string().uuid('Please select an author.'),
-  category_id: z.string().uuid('Please select a category.'),
-  published: z.boolean(),
-  is_lead_story: z.boolean(),
-  is_featured: z.boolean(),
+  excerpt: z.string().optional(),
+  body: z.string().min(10, 'Content is too short.'),
+  category: z.string().optional(),
+  tags: z.union([z.string(), z.array(z.string())]).optional().transform((val) => {
+    if (!val) return [];
+    if (typeof val === 'string') {
+      return val.split(',').map(t => t.trim()).filter(t => t.length > 0);
+    }
+    return val;
+  }),
+  status: z.enum(['draft', 'published']).default('draft'),
+  is_lead_story: z.boolean().default(false),
+  is_featured: z.boolean().default(false),
 });
 
 type ArticleFormValues = z.infer<typeof articleSchema>;
 
-interface Author {
-  id: string;
-  name: string;
-}
+// API Functions
+const fetchArticle = async (id: string) => {
+  return api.getArticle(id);
+};
 
-interface Category {
-  id: string;
-  name: string;
-}
+const createArticle = async (data: ArticleFormValues) => {
+  return api.createArticle(data);
+};
+
+const updateArticle = async ({ id, data }: { id: string; data: ArticleFormValues }) => {
+  return api.updateArticle(id, data);
+};
+
+const generateSlug = (title: string): string => {
+  return title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '')
+    .substring(0, 100);
+};
 
 export default function AdminArticleEdit() {
   const { id } = useParams<{ id: string }>();
@@ -44,36 +63,13 @@ export default function AdminArticleEdit() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const [autoGenerateSlug, setAutoGenerateSlug] = useState(true);
 
-  const { data: article, isLoading: isLoadingArticle } = useQuery({
+  const { data: article, isLoading: isLoadingArticle, error: articleError } = useQuery({
     queryKey: ['article', id],
-    queryFn: async () => {
-      // TODO: Replace with Sanity query when needed
-      const data = null, error = null; // Disabled Supabase
-      if (error) throw new Error(error.message);
-      return data;
-    },
+    queryFn: () => fetchArticle(id!),
     enabled: isEdit,
-  });
-
-  const { data: authors, isLoading: isLoadingAuthors } = useQuery<Author[], Error>({
-    queryKey: ['authors'],
-    queryFn: async () => {
-      // TODO: Replace with Sanity query when needed
-      const data = [], error = null; // Disabled Supabase
-      if (error) throw new Error(error.message);
-      return data || [];
-    }
-  });
-
-  const { data: categories, isLoading: isLoadingCategories } = useQuery<Category[], Error>({
-    queryKey: ['categories'],
-    queryFn: async () => {
-      // TODO: Replace with Sanity query when needed
-      const data = [], error = null; // Disabled Supabase
-      if (error) throw new Error(error.message);
-      return data || [];
-    }
+    retry: false,
   });
 
   const form = useForm<ArticleFormValues>({
@@ -81,10 +77,11 @@ export default function AdminArticleEdit() {
     defaultValues: {
       title: '',
       slug: '',
-      content: '',
-      author_id: '',
-      category_id: '',
-      published: false,
+      excerpt: '',
+      body: '',
+      category: '',
+      tags: [],
+      status: 'draft',
       is_lead_story: false,
       is_featured: false,
     },
@@ -92,29 +89,34 @@ export default function AdminArticleEdit() {
 
   useEffect(() => {
     if (article) {
-      form.reset(article);
+      form.reset({
+        title: article.title || '',
+        slug: article.slug || '',
+        excerpt: article.excerpt || '',
+        body: article.body || '',
+        category: article.category || '',
+        tags: article.tags || [],
+        status: article.status || 'draft',
+        is_lead_story: article.is_lead_story || false,
+        is_featured: article.is_featured || false,
+      });
     }
   }, [article, form]);
 
   const mutation = useMutation<void, Error, ArticleFormValues>({
     mutationFn: async (values: ArticleFormValues) => {
-      // TODO: Replace with Sanity mutations when needed
-      const error = isEdit 
-        ? new Error('Update disabled - using Sanity as backend')
-        : new Error('Insert disabled - using Sanity as backend');
-
-      if (error) throw new Error(error.message);
+      if (isEdit && id) {
+        await updateArticle({ id, data: values });
+      } else {
+        await createArticle(values);
+      }
     },
     onSuccess: () => {
-      // Invalidate all queries related to articles to refresh the dashboard
-      queryClient.invalidateQueries({ queryKey: ['admin-lead-story'] });
-      queryClient.invalidateQueries({ queryKey: ['admin-featured-stories'] });
-      queryClient.invalidateQueries({ queryKey: ['admin-latest-updates'] });
-      queryClient.invalidateQueries({ queryKey: ['admin-trending-articles'] });
-      queryClient.invalidateQueries({ queryKey: ['admin-articles'] }); // For the main articles list
-      
+      queryClient.invalidateQueries({ queryKey: ['admin-articles'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-articles'] });
       toast({ title: 'Success', description: `Article ${isEdit ? 'updated' : 'created'} successfully.` });
-      navigate('/admin/dashboard'); // Navigate back to the dashboard to see changes
+      navigate('/admin/articles');
     },
     onError: (error: Error) => {
       toast({ title: 'Error', description: error.message, variant: 'destructive' });
@@ -125,123 +127,230 @@ export default function AdminArticleEdit() {
     mutation.mutate(values);
   };
 
-  if (isLoadingArticle || isLoadingAuthors || isLoadingCategories) {
-    return <div>Loading...</div>;
+  // Auto-generate slug from title
+  const watchTitle = form.watch('title');
+  useEffect(() => {
+    if (autoGenerateSlug && watchTitle) {
+      form.setValue('slug', generateSlug(watchTitle), { shouldValidate: true });
+    }
+  }, [watchTitle, autoGenerateSlug, form]);
+
+  // Toggle auto-generate when user manually edits slug
+  const onSlugChange = (value: string) => {
+    if (value && !autoGenerateSlug) return;
+    if (value && value !== generateSlug(watchTitle)) {
+      setAutoGenerateSlug(false);
+    }
+  };
+
+  const loading = isEdit ? isLoadingArticle : false;
+  const error = isEdit ? articleError : null;
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="text-center py-8 text-red-500">
+        <p>Failed to load article: {error.message}</p>
+        <Button variant="outline" onClick={() => navigate('/admin/articles')} className="mt-4">
+          <ArrowLeft className="mr-2 h-4 w-4" />
+          Back to Articles
+        </Button>
+      </div>
+    );
   }
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">{isEdit ? 'Edit Article' : 'Create New Article'}</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold">{isEdit ? 'Edit Article' : 'Create New Article'}</h1>
+        <Button variant="outline" onClick={() => navigate('/admin/articles')}>
+          <ArrowLeft className="mr-2 h-4 w-4" />
+          Back to Articles
+        </Button>
+      </div>
+      
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+          {/* Title & Slug */}
+          <div className="grid md:grid-cols-3 gap-6">
+            <FormField
+              control={form.control}
+              name="title"
+              render={({ field }) => (
+                <FormItem className="md:col-span-2">
+                  <FormLabel>Title *</FormLabel>
+                  <FormControl>
+                    <Input 
+                      placeholder="Enter article title" 
+                      {...field} 
+                      onChange={(e) => {
+                        field.onChange(e);
+                        if (autoGenerateSlug) {
+                          form.setValue('slug', generateSlug(e.target.value), { shouldValidate: true });
+                        }
+                      }}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="slug"
+              render={({ field }) => (
+                <FormItem>
+                  <div className="flex items-center gap-2">
+                    <FormLabel>Slug *</FormLabel>
+                    <Switch
+                      checked={autoGenerateSlug}
+                      onCheckedChange={setAutoGenerateSlug}
+                      className="ml-2"
+                    />
+                    <span className="text-xs text-gray-400">Auto-generate</span>
+                  </div>
+                  <FormControl>
+                    <Input 
+                      placeholder="unique-article-slug" 
+                      {...field} 
+                      onChange={(e) => {
+                        field.onChange(e);
+                        onSlugChange(e.target.value);
+                      }}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+
+          {/* Excerpt */}
           <FormField
             control={form.control}
-            name="title"
+            name="excerpt"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Title</FormLabel>
+                <FormLabel>Excerpt</FormLabel>
                 <FormControl>
-                  <Input placeholder="Enter article title" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="slug"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Slug</FormLabel>
-                <FormControl>
-                  <Input placeholder="unique-article-slug" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-                    <FormField
-            control={form.control}
-            name="content"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Content</FormLabel>
-                <FormControl>
-                  <ReactQuill
-                    theme="snow"
-                    value={field.value}
-                    onChange={field.onChange}
+                  <textarea
+                    {...field}
+                    rows={3}
+                    placeholder="Brief summary for article previews..."
+                    className="bg-gray-800 border-gray-600 text-white placeholder:text-gray-500 focus:border-primary focus:ring-primary"
                   />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
-          <div className="grid md:grid-cols-2 gap-8">
+
+          {/* Body/Content */}
+          <FormField
+            control={form.control}
+            name="body"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Content *</FormLabel>
+                <FormControl>
+                  <ReactQuill
+                    theme="snow"
+                    value={field.value}
+                    onChange={field.onChange}
+                    modules={{
+                      toolbar: [
+                        ['bold', 'italic', 'underline', 'strike'],
+                        ['blockquote', 'code-block'],
+                        [{ 'header': 1 }, { 'header': 2 }],
+                        [{ 'list': 'ordered' }, { 'list': 'bullet' }],
+                        [{ 'script': 'sub' }, { 'script': 'super' }],
+                        [{ 'indent': '-1' }, { 'indent': '+1' }],
+                        [{ 'direction': 'rtl' }],
+                        [{ 'size': ['small', false, 'large', 'huge'] }],
+                        [{ 'header': [1, 2, 3, 4, 5, 6, false] }],
+                        [{ 'color': [] }, { 'background': [] }],
+                        [{ 'font': [] }],
+                        [{ 'align': [] }],
+                        ['clean'],
+                        ['link', 'image', 'video'],
+                      ],
+                    }}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          {/* Category & Tags */}
+          <div className="grid md:grid-cols-2 gap-6">
             <FormField
               control={form.control}
-              name="author_id"
+              name="category"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Author</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select an author" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {authors?.map((author) => (
-                        <SelectItem key={author.id} value={author.id}>
-                          {author.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <FormLabel>Category</FormLabel>
+                  <FormControl>
+                    <Input 
+                      placeholder="e.g., Technology, Politics, Business" 
+                      {...field} 
+                    />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
             <FormField
               control={form.control}
-              name="category_id"
+              name="tags"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Category</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select a category" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {categories?.map((category) => (
-                        <SelectItem key={category.id} value={category.id}>
-                          {category.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <FormLabel>Tags (comma-separated)</FormLabel>
+                  <FormControl>
+                    <Input 
+                      placeholder="ai, technology, news" 
+                      {...field} 
+                    />
+                  </FormControl>
                   <FormMessage />
+                  <p className="text-xs text-gray-400 mt-1">Enter tags separated by commas</p>
                 </FormItem>
               )}
             />
           </div>
-          <FormField
-            control={form.control}
-            name="published"
-            render={({ field }) => (
-              <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                <div className="space-y-0.5">
-                  <FormLabel>Published</FormLabel>
-                </div>
-                <FormControl>
-                  <Switch checked={field.value} onCheckedChange={field.onChange} />
-                </FormControl>
-              </FormItem>
-            )}
-          />
-          <div className="grid md:grid-cols-2 gap-4">
+
+          {/* Status & Featured */}
+          <div className="grid md:grid-cols-3 gap-6">
+            <FormField
+              control={form.control}
+              name="status"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Status *</FormLabel>
+                  <FormControl>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select status" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="draft">Draft</SelectItem>
+                        <SelectItem value="published">Published</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <FormField
               control={form.control}
               name="is_lead_story"
@@ -249,6 +358,7 @@ export default function AdminArticleEdit() {
                 <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
                   <div className="space-y-0.5">
                     <FormLabel>Lead Story</FormLabel>
+                    <p className="text-xs text-gray-400">Mark as main headline</p>
                   </div>
                   <FormControl>
                     <Switch checked={field.value} onCheckedChange={field.onChange} />
@@ -262,7 +372,8 @@ export default function AdminArticleEdit() {
               render={({ field }) => (
                 <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
                   <div className="space-y-0.5">
-                    <FormLabel>Featured Story</FormLabel>
+                    <FormLabel>Featured</FormLabel>
+                    <p className="text-xs text-gray-400">Show in featured section</p>
                   </div>
                   <FormControl>
                     <Switch checked={field.value} onCheckedChange={field.onChange} />
@@ -271,12 +382,25 @@ export default function AdminArticleEdit() {
               )}
             />
           </div>
-          <div className="flex justify-end space-x-2">
-            <Button type="button" variant="outline" onClick={() => navigate('/admin/dashboard')}>
+
+          {/* Submit Buttons */}
+          <div className="flex justify-end space-x-2 pt-4 border-t">
+            <Button type="button" variant="outline" onClick={() => navigate('/admin/articles')}>
+              <ArrowLeft className="mr-2 h-4 w-4" />
               Cancel
             </Button>
-            <Button type="submit" disabled={mutation.isPending}>
-              {mutation.isPending ? 'Saving...' : 'Save Article'}
+            <Button type="submit" disabled={mutation.isPending} className="bg-primary hover:bg-primary/90">
+              {mutation.isPending ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                <>
+                  <Save className="mr-2 h-4 w-4" />
+                  {isEdit ? 'Update Article' : 'Create Article'}
+                </>
+              )}
             </Button>
           </div>
         </form>
