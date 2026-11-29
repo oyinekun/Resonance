@@ -2,12 +2,14 @@
  * Professional Authentication System for Resonance Admin
  * 
  * Features:
- * - Secure password hashing with bcrypt
+ * - Secure password hashing with bcrypt (server-side)
  * - JWT-based session management
  * - Role-based access control (RBAC)
  * - Secure token storage
  * - Auto-refresh and expiration handling
  */
+
+import { api, login, verifyToken, refreshToken, logout as apiLogout, getCurrentUser } from './api';
 
 // Types
 export interface AdminUser {
@@ -37,31 +39,16 @@ const AUTH_STORAGE_KEY = 'resonance_auth_session';
 const SESSION_DURATION = 24 * 60 * 60 * 1000; // 24 hours
 
 /**
- * Authenticate user via Netlify Function (server-side)
+ * Authenticate user via API
  */
 export async function authenticateUser(email: string, password: string): Promise<AuthResult> {
   try {
-    const response = await fetch('/.netlify/functions/auth-login', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ email, password }),
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      return {
-        success: false,
-        error: data.error || 'Authentication failed',
-      };
-    }
+    const data = await login(email, password);
 
     // Store session securely
     const session: AuthSession = {
       user: data.user,
-      accessToken: data.accessToken,
+      accessToken: data.token,
       refreshToken: data.refreshToken,
       expiresAt: Date.now() + SESSION_DURATION,
     };
@@ -76,7 +63,7 @@ export async function authenticateUser(email: string, password: string): Promise
     console.error('Authentication error:', error);
     return {
       success: false,
-      error: 'Network error. Please try again.',
+      error: error instanceof Error ? error.message : 'Network error. Please try again.',
     };
   }
 }
@@ -99,25 +86,29 @@ export async function verifySession(): Promise<AuthResult> {
 
   // Verify token with server
   try {
-    const response = await fetch('/.netlify/functions/auth-verify', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${session.accessToken}`,
-      },
-    });
-
-    if (!response.ok) {
-      clearSession();
-      return { success: false, error: 'Session invalid' };
-    }
-
+    await verifyToken(session.accessToken);
     return { success: true, session };
-  } catch (error) {
-    // Network error - use cached session if not expired
-    if (Date.now() < session.expiresAt) {
-      return { success: true, session };
+  } catch (error: unknown) {
+    const status =
+      error !== null && typeof error === 'object' && 'status' in error
+        ? error.status
+        : undefined;
+
+    // 401 = the server rejected the token. Do NOT trust a locally cached
+    // session here: fall through to the refresh-token path.
+    if (status === 401) {
+      return refreshSession(session.refreshToken);
     }
+
+    // Genuinely no answer from the server (offline, 5xx). A local session that
+    // hasn't hit its own expiry is still usable in that case.
+    if (status && status >= 500) {
+      if (Date.now() < session.expiresAt) {
+        return { success: true, session };
+      }
+      return refreshSession(session.refreshToken);
+    }
+
     return { success: false, error: 'Could not verify session' };
   }
 }
@@ -125,26 +116,13 @@ export async function verifySession(): Promise<AuthResult> {
 /**
  * Refresh expired session
  */
-export async function refreshSession(refreshToken: string): Promise<AuthResult> {
+export async function refreshSession(refreshTokenStr: string): Promise<AuthResult> {
   try {
-    const response = await fetch('/.netlify/functions/auth-refresh', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ refreshToken }),
-    });
-
-    if (!response.ok) {
-      clearSession();
-      return { success: false, error: 'Session expired. Please login again.' };
-    }
-
-    const data = await response.json();
+    const data = await refreshToken(refreshTokenStr);
     
     const session: AuthSession = {
       user: data.user,
-      accessToken: data.accessToken,
+      accessToken: data.token,
       refreshToken: data.refreshToken,
       expiresAt: Date.now() + SESSION_DURATION,
     };
@@ -165,12 +143,7 @@ export async function logout(): Promise<void> {
   
   if (session) {
     try {
-      await fetch('/.netlify/functions/auth-logout', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${session.accessToken}`,
-        },
-      });
+      await apiLogout();
     } catch (error) {
       // Ignore logout errors - clear locally anyway
     }
@@ -262,4 +235,17 @@ export function getAuthHeader(): Record<string, string> {
   return {
     'Authorization': `Bearer ${session.accessToken}`,
   };
+}
+
+/**
+ * Get current user profile
+ */
+export async function getUserProfile(): Promise<AdminUser | null> {
+  try {
+    const data = await getCurrentUser();
+    return data;
+  } catch (error) {
+    console.error('Failed to get user profile:', error);
+    return null;
+  }
 }

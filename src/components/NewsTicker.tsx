@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ExternalLink, Radio, RefreshCw, ChevronRight, Zap, Globe, SearchX, AlertCircle, Database } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { fetchNews } from '@/lib/api';
 
 // Ticker-specific cache (simpler than the full newsCache for this component)
 interface TickerCache {
@@ -137,23 +138,14 @@ export function NewsTicker({
     
     try {
       console.log(`[NewsTicker] Fetching fresh headlines for "${searchTopic}"`);
-      const response = await fetch('/.netlify/functions/fetch-news', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          topic: searchTopic,
-          sources: ['google-news', 'bbc', 'guardian', 'newsapi'],
-          maxResults: maxHeadlines,
-          language: 'en',
-        }),
+      const data = await fetchNews({
+        topic: searchTopic,
+        sources: ['google-news', 'bbc', 'reuters', 'ap', 'npr', 'nyt-rss', 'aljazeera'],
+        maxResults: maxHeadlines,
+        language: 'en',
+        bypassCache: forceRefresh,
       });
-
-      if (!response.ok) {
-        throw new Error('Failed to fetch news');
-      }
-
-      const data = await response.json();
-      
+     
       if (data.headlines && data.headlines.length > 0) {
         setHeadlines(data.headlines);
         setLastUpdated(new Date());
@@ -479,27 +471,21 @@ export function NewsTickerVertical({
     
     try {
       console.log(`[VerticalTicker] Fetching fresh headlines for "${topic}"`);
-      const response = await fetch('/.netlify/functions/fetch-news', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          topic,
-          sources: ['google-news', 'bbc', 'guardian', 'newsapi'],
-          maxResults: maxHeadlines,
-          language: 'en',
-        }),
+      const data = await fetchNews({
+        topic,
+        sources: ['google-news', 'bbc', 'reuters', 'ap', 'npr', 'nyt-rss', 'aljazeera'],
+        maxResults: maxHeadlines,
+        language: 'en',
+        bypassCache: forceRefresh,
       });
 
-      if (response.ok) {
-        const data = await response.json();
-        if (data.headlines) {
-          setHeadlines(data.headlines);
-          
-          // Cache the results
-          if (cacheEnabled) {
-            setCachedHeadlines(cacheKey, data.headlines);
-            console.log(`[VerticalTicker] Cached ${data.headlines.length} headlines`);
-          }
+      if (data.headlines) {
+        setHeadlines(data.headlines);
+        
+        // Cache the results
+        if (cacheEnabled) {
+          setCachedHeadlines(cacheKey, data.headlines);
+          console.log(`[VerticalTicker] Cached ${data.headlines.length} headlines`);
         }
       }
     } catch (err) {

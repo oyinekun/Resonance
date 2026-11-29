@@ -591,6 +591,22 @@ export interface FinalArticle {
   status: 'draft' | 'ready-for-review' | 'approved' | 'published';
   createdAt: string;
   publishedAt?: string;
+  // Frontend display fields
+  isLeadStory?: boolean;
+  isFeatured?: boolean;
+  isBreakingNews?: boolean;
+  isLeadStory?: boolean;
+  isFeatured?: boolean;
+  isBreakingNews?: boolean;
+  mainImageUrl?: string;
+  mainImageAssetId?: string;
+  collatedGroupId?: string;
+  topic?: string;
+  keywords?: string[];
+  sourcesUsed?: string[];
+  model?: string;
+  tokensUsed?: number;
+  generatedAt?: string;
 }
 
 export interface PublishRequest {
