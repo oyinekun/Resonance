@@ -1,31 +1,34 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { client, urlFor } from '@/lib/sanity';
+import { getPublishedArticles } from '@/lib/api';
 import { sanitizeText } from '@/lib/security';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import { ArticleCardSkeleton } from '../components/SkeletonLoaders';
 import { Calendar, User, Video, Clock, TrendingUp, Flame } from 'lucide-react';
-import { SanityImageSource } from '@sanity/image-url/lib/types/types';
 import { motion } from 'framer-motion';
 
+// Types - matching the backend API structure
 interface Article {
-  _id: string;
+  id: string;
   title: string;
-  slug: { current: string };
+  slug?: { current: string };
   publishedAt: string;
-  mainImage: SanityImageSource;
+  mainImage?: { asset?: { _ref: string } };
   excerpt: string;
-  mediaType: 'standard' | 'video';
+  mediaType?: 'standard' | 'video';
   readCount?: number;
-  author: {
+  author?: {
     name: string;
   };
-  categories: {
-    title: string;
-    slug: { current: string };
-  }[];
-  body?: any[]; // For calculating read time
+  categories?: { title: string; slug?: { current: string } }[];
+  body?: string;
+  excerpt?: string;
+  category?: string;
+  tags?: string[];
+  status?: 'draft' | 'published';
+  readingTime?: number;
+  wordCount?: number;
 }
 
 // Category configuration mapping URL slugs to display names and colors
@@ -82,76 +85,24 @@ const Category: React.FC = () => {
 
       setLoading(true);
       setError(null);
-
       try {
-        let query = '';
+        const data = await getPublishedArticles({ 
+          page: 1, 
+          limit: 20, 
+          category_slug: category 
+        });
         
-        // Special handling for certain categories
+        let filteredArticles = data.articles || [];
+        
         if (category === 'videos') {
-          // Fetch articles with video mediaType
-          query = `*[_type == "article" && mediaType == "video"] | order(publishedAt desc) {
-            _id,
-            title,
-            slug,
-            publishedAt,
-            mainImage,
-            excerpt,
-            mediaType,
-            readCount,
-            body,
-            author->{
-              name
-            },
-            categories[]->{
-              title,
-              slug
-            }
-          }`;
-        } else if (category === 'trending') {
-          // Fetch articles sorted by read count
-          query = `*[_type == "article" && readCount > 0] | order(readCount desc)[0...20] {
-            _id,
-            title,
-            slug,
-            publishedAt,
-            mainImage,
-            excerpt,
-            mediaType,
-            readCount,
-            body,
-            author->{
-              name
-            },
-            categories[]->{
-              title,
-              slug
-            }
-          }`;
-        } else {
-          // Fetch articles by category
-          const categoryTitle = categoryInfo?.title || category;
-          query = `*[_type == "article" && references(*[_type == "category" && (title match "${categoryTitle}" || slug.current == "${category}")]._id)] | order(publishedAt desc) {
-            _id,
-            title,
-            slug,
-            publishedAt,
-            mainImage,
-            excerpt,
-            mediaType,
-            readCount,
-            body,
-            author->{
-              name
-            },
-            categories[]->{
-              title,
-              slug
-            }
-          }`;
+          filteredArticles = filteredArticles.filter(a => a.mediaType === 'video');
         }
-
-        const fetchedArticles = await client.fetch<Article[]>(query);
-        setArticles(fetchedArticles);
+        
+        if (category === 'trending') {
+          filteredArticles.sort((a, b) => (b.readCount || 0) - (a.readCount || 0));
+        }
+        
+        setArticles(filteredArticles);
       } catch (err) {
         console.error('Error fetching category articles:', err);
         setError('Failed to load articles. Please try again later.');
@@ -182,6 +133,18 @@ const Category: React.FC = () => {
       </div>
     );
   }
+
+  // Build image URL from direct URL or legacy Sanity reference
+  const getImageUrl = (image: Article['mainImage']) => {
+    if (!image) return null;
+    if (typeof image === 'string') return image;
+    if (image?.asset?._ref) {
+      const ref = image.asset._ref;
+      const [, id, format] = ref.split('-');
+      return `https://cdn.sanity.io/images/tvi7xjbr/production/${id}.${format}`;
+    }
+    return null;
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-off-white to-cream text-deep-navy font-sans">
@@ -253,12 +216,12 @@ const Category: React.FC = () => {
                 transition={{ duration: 0.5 }}
                 className="mb-12"
               >
-                <Link to={`/article/${articles[0].slug.current}`} className="block group">
+                <Link to={`/article/${articles[0].slug?.current || articles[0].id}`} className="block group">
                   <div className="bg-white rounded-2xl overflow-hidden shadow-2xl hover:shadow-3xl transition-all duration-500 transform hover:-translate-y-2">
                     {/* Featured Image with Overlay */}
                     <div className="relative h-96 md:h-[500px] overflow-hidden">
                       <img
-                        src={urlFor(articles[0].mainImage).width(1200).height(600).url()}
+                        src={getImageUrl(articles[0].mainImage)}
                         alt={articles[0].title}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                       />
@@ -294,7 +257,6 @@ const Category: React.FC = () => {
                         </div>
                       )}
 
-                      {/* Content Overlay */}
                       <div className="absolute bottom-0 left-0 right-0 p-8 md:p-10">
                         <h2 className="font-serif text-3xl md:text-5xl font-bold text-white mb-4 leading-tight drop-shadow-2xl group-hover:text-yellow-200 transition-colors">
                           {articles[0].title}
@@ -343,17 +305,17 @@ const Category: React.FC = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                 {articles.slice(1).map((article, index) => (
                   <motion.article
-                    key={article._id}
+                    key={article.id}
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.5, delay: index * 0.1 }}
                     className="bg-white rounded-xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2 flex flex-col"
                   >
                     {/* Article Image */}
-                    <Link to={`/article/${article.slug.current}`} className="block group relative overflow-hidden">
+                    <Link to={`/article/${article.slug?.current || article.id}`} className="block group relative overflow-hidden">
                       <div className="relative h-56">
                         <img
-                          src={urlFor(article.mainImage).width(600).height(400).url()}
+                          src={getImageUrl(article.mainImage)}
                           alt={article.title}
                           className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                         />
@@ -401,7 +363,7 @@ const Category: React.FC = () => {
 
                       {/* Title */}
                       <h3 className="font-serif text-xl font-bold leading-tight text-deep-navy mb-3 line-clamp-3 hover:text-muted-burgundy transition-colors">
-                        <Link to={`/article/${article.slug.current}`}>
+                        <Link to={`/article/${article.slug?.current || article.id}`}>
                           {article.title}
                         </Link>
                       </h3>
